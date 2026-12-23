@@ -1,0 +1,2741 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Förändringsfaktor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    html, body {
+      height: 100vh;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    input::-webkit-outer-spin-button,
+    input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type='number'] {
+      -moz-appearance: textfield;
+    }
+
+    .col-sub-grid {
+      display: grid;
+      grid-template-columns: 28px repeat(3, 44px) 18px 44px;
+      align-items: center;
+      justify-items: center;
+      font-variant-numeric: tabular-nums;
+      gap: 4px 2px;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-slide {
+      animation: fadeSlide 150ms ease-out;
+    }
+
+    @keyframes pulseBorrow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.55); }
+      50% { box-shadow: 0 0 0 6px rgba(245, 158, 11, 0); }
+    }
+    .borrow-pulse {
+      animation: pulseBorrow 1.4s infinite;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 select-none">
+
+  <div id="app" class="h-screen w-full flex flex-col overflow-hidden">
+
+    <!-- Compact 50px single-row header -->
+    <header class="h-[50px] shrink-0 px-3 sm:px-4 flex items-center justify-between bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 z-40">
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-extrabold text-sm italic shadow-sm">
+          a
+        </div>
+        <h1 class="text-sm sm:text-base font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap">Förändringsfaktor</h1>
+      </div>
+
+      <nav aria-label="Faser" class="flex items-center gap-0.5 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-full overflow-x-auto max-w-[780px]">
+        <button data-phase="0" type="button" class="phase-tab px-2.5 py-1 rounded-full text-xs font-medium transition-all cursor-pointer whitespace-nowrap">Begrepp</button>
+        <button data-phase="1" type="button" class="phase-tab px-2.5 py-1 rounded-full text-xs font-medium transition-all cursor-pointer whitespace-nowrap">FF · G</button>
+        <button data-phase="2" type="button" class="phase-tab px-2.5 py-1 rounded-full text-xs font-medium transition-all cursor-pointer whitespace-nowrap">FF · S</button>
+        <button data-phase="3" type="button" class="phase-tab px-2.5 py-1 rounded-full text-xs font-medium transition-all cursor-pointer whitespace-nowrap">FF · D</button>
+        <button data-phase="4" type="button" class="phase-tab px-2.5 py-1 rounded-full text-xs font-medium transition-all cursor-pointer whitespace-nowrap">Tolka · G</button>
+        <button data-phase="5" type="button" class="phase-tab px-2.5 py-1 rounded-full text-xs font-medium transition-all cursor-pointer whitespace-nowrap">Tolka · S</button>
+        <button data-phase="6" type="button" class="phase-tab px-2.5 py-1 rounded-full text-xs font-medium transition-all cursor-pointer whitespace-nowrap">Tolka · D</button>
+        <button data-phase="7" type="button" class="phase-tab px-2.5 py-1 rounded-full text-xs font-medium transition-all cursor-pointer whitespace-nowrap">Blandat</button>
+      </nav>
+
+      <div class="flex items-center gap-2 shrink-0 justify-end">
+        <button id="rulesBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+          </svg>
+          Regler
+        </button>
+        <button id="themeBtn" type="button" aria-label="Växla tema" class="w-8 h-8 rounded-lg flex items-center justify-center bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer">
+          <svg class="w-4 h-4 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+          <svg class="w-4 h-4 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Floating Pull-down Rules Panel -->
+    <div id="rulesPanel" class="hidden fixed top-[58px] right-4 w-[min(420px,calc(100vw-32px))] max-h-[80vh] overflow-y-auto z-[1000] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl p-5 animate-fade-slide">
+      <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-200 dark:border-slate-800">
+        <h2 class="text-base font-bold text-slate-900 dark:text-white">Regler &amp; översikt</h2>
+        <button id="closeRulesBtn" type="button" class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-1 rounded-lg cursor-pointer" aria-label="Stäng">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-sm text-slate-700 dark:text-slate-300">
+        <div class="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-100 dark:border-indigo-900/60">
+          <p class="font-bold text-indigo-900 dark:text-indigo-200 mb-1">Förändringsfaktor (<em>a</em>)</p>
+          <p class="text-xs text-slate-600 dark:text-slate-300">
+            <em>a</em> är <strong>decimalformen</strong> av det nya procentvärdet efter en ökning eller minskning — därför skrivs inget %-tecken efter <em>a</em>.
+          </p>
+        </div>
+
+        <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/60">
+          <div class="font-bold text-emerald-900 dark:text-emerald-200">Ökning</div>
+          <div class="text-xs font-semibold text-emerald-700 dark:text-emerald-400 mb-1">100 + p → a &gt; 1</div>
+          <div class="text-xs text-slate-600 dark:text-slate-300">Exempel: 20 % → 100 % + 20 % = 120 % → <strong>a = 1,2</strong></div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60">
+          <div class="font-bold text-rose-900 dark:text-rose-200">Minskning</div>
+          <div class="text-xs font-semibold text-rose-700 dark:text-rose-400 mb-1">100 − p → a &lt; 1</div>
+          <div class="text-xs text-slate-600 dark:text-slate-300">Exempel: 20 % → 100 % − 20 % = 80 % → <strong>a = 0,8</strong></div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+          <div class="font-semibold text-slate-900 dark:text-white mb-0.5">Procent ↔ Decimal</div>
+          <div class="text-xs text-slate-500 dark:text-slate-400">
+            Från % till <em>a</em>: flytta kommatecknet <strong>två steg åt vänster</strong> (dividera med 100).<br/>
+            Från <em>a</em> till %: flytta kommatecknet <strong>två steg åt höger</strong> (multiplicera med 100).
+          </div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+          <div class="font-semibold text-slate-900 dark:text-white mb-0.5">Uppställning med decimaler</div>
+          <div class="text-xs text-slate-500 dark:text-slate-400">
+            Skriv <strong>100,0</strong> och ställ kommatecknen rakt under varandra innan du subtraherar.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main 2-column workspace -->
+    <main class="flex-1 min-h-0 p-3 sm:p-4 flex items-center justify-center overflow-hidden">
+      <div class="w-full max-w-[1200px] h-[660px] max-h-full grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
+
+        <!-- LEFT COLUMN (5 cols): Visual Model Stage -->
+        <section id="visualStage" class="md:col-span-5 h-full min-h-0 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col items-center justify-center p-5 relative overflow-hidden">
+        </section>
+
+        <!-- RIGHT COLUMN (7 cols): Interactive Workspace -->
+        <section id="controlStage" class="md:col-span-7 h-full min-h-0 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between p-5 sm:p-6 overflow-hidden">
+          <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5 shrink-0 gap-2">
+            <div class="flex items-center gap-3 min-w-0">
+              <span id="phaseLabel" class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 whitespace-nowrap">Begrepp</span>
+              <!-- Optional Stegvis / Direkt toggle for Guided phases -->
+              <div id="modeToggleWrap" class="hidden flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs">
+                <button id="modeStepBtn" type="button" class="px-2.5 py-0.5 rounded-md font-semibold transition-all cursor-pointer">Stegvis</button>
+                <button id="modeDirectBtn" type="button" class="px-2.5 py-0.5 rounded-md font-semibold transition-all cursor-pointer">Direkt</button>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <div id="progressDots" class="flex items-center gap-1"></div>
+              <span id="scoreText" class="text-xs font-bold text-slate-600 dark:text-slate-300 tabular-nums">0 / 1</span>
+            </div>
+          </div>
+
+          <div id="workspaceBody" class="flex-1 min-h-0 flex flex-col justify-center gap-3.5 w-full max-w-xl mx-auto py-2 overflow-y-auto">
+            <!-- Prompt -->
+            <div id="promptContainer" class="text-xl sm:text-2xl font-semibold text-slate-900 dark:text-white leading-snug"></div>
+
+            <!-- BEGREPP: Snabbkoll (6 dropdowns, per-box evaluation) -->
+            <div id="snabbkollArea" class="hidden flex flex-col gap-3"></div>
+
+            <!-- SAMMANFATTNING (FF & Tolka): Parsons / Choice / Cloze / Multi-select -->
+            <div id="parsonsArea" class="hidden flex flex-col gap-2.5"></div>
+            <div id="clozeArea" class="hidden flex flex-col gap-4">
+              <div id="clozeSentence" class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-lg leading-relaxed font-medium text-slate-900 dark:text-white"></div>
+              <div class="flex items-center justify-end">
+                <button id="clozeSubmitBtn" type="button" class="py-2.5 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm sm:text-base shadow-sm transition-colors cursor-pointer">
+                  Svara
+                </button>
+              </div>
+            </div>
+            <div id="choiceArea" class="hidden flex flex-col gap-2.5"></div>
+            <div id="multiSelectArea" class="hidden flex flex-col gap-3"></div>
+
+            <!-- FF · Guidat (3 steps with combined comma-shifter + a input) -->
+            <div id="guidedStepsMount" class="hidden flex flex-col gap-2.5 w-full"></div>
+
+            <!-- FF · Direkt / Tolka · Direkt / Blandat (3-at-a-time stack) -->
+            <div id="direktBatchMount" class="hidden flex flex-col gap-2.5 w-full"></div>
+
+            <!-- Tolka FF · Guidat / Direkt -->
+            <div id="tolkaMount" class="hidden flex flex-col gap-3 w-full"></div>
+
+            <!-- Feedback Banner -->
+            <div id="feedbackBox" class="hidden rounded-xl p-3.5 border text-sm sm:text-base font-medium animate-fade-slide"></div>
+
+            <!-- Post-answer action buttons: Stay & train (left) / Move on (right) -->
+            <div id="nextQuestionWrap" class="hidden flex flex-wrap items-center justify-end gap-2.5 animate-fade-slide">
+              <button
+                id="nextQuestionBtn"
+                type="button"
+                class="py-2.5 px-5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 font-semibold text-sm sm:text-base transition-colors cursor-pointer"
+              >
+                Nästa fråga →
+              </button>
+              <button
+                id="nextPhaseInlineBtn"
+                type="button"
+                class="hidden py-2.5 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm sm:text-base shadow-sm transition-colors cursor-pointer"
+              >
+                Gå till nästa fas →
+              </button>
+            </div>
+          </div>
+
+          <div class="shrink-0 h-1"></div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Anti-guessing Lock Overlay -->
+  <div id="lockOverlay" class="hidden fixed inset-0 z-[2000] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-6">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl max-w-sm w-full p-8 text-center">
+      <div class="w-14 h-14 mx-auto mb-4 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+        <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+      </div>
+      <h2 class="text-xl font-bold text-slate-900 dark:text-white mb-2">Skärmen är låst</h2>
+      <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+        Ta en kort paus och be din lärare om hjälp innan du fortsätter.
+      </p>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+         CONFIGURATION — 8 PHASES
+         0: Begrepp (1)
+         1: FF · Guidat (8)
+         2: Sammanfattning · FF (5)
+         3: FF · Direkt (12)
+         4: Tolka · Guidat (6)
+         5: Sammanfattning · Tolka (5)
+         6: Tolka · Direkt (8)
+         7: Blandat (10)
+         ===================================================================== */
+      const PHASE_NAMES = [
+        'Begrepp',
+        'FF · Guidat',
+        'Sammanfattning · FF',
+        'FF · Direkt',
+        'Tolka · Guidat',
+        'Sammanfattning · Tolka',
+        'Tolka · Direkt',
+        'Blandat'
+      ];
+      const PHASE_SHORT = [
+        'Begrepp',
+        'FF · G',
+        'FF · S',
+        'FF · D',
+        'Tolka · G',
+        'Tolka · S',
+        'Tolka · D',
+        'Blandat'
+      ];
+      const TARGET_SCORES = [1, 8, 5, 12, 6, 5, 8, 10];
+      const PHASE_COUNT = PHASE_NAMES.length;
+
+      const MAX_WRONG_STREAK = 4;
+      const PROGRESS_KEY = 'ff_progress_v8';
+      const LOCK_KEY = 'ff_lock_v8';
+      const STREAK_KEY = 'ff_streak_v8';
+      const THEME_KEY = 'ff_theme_v1';
+
+      function loadProgress() {
+        try {
+          const raw = localStorage.getItem(PROGRESS_KEY);
+          if (raw) {
+            const p = JSON.parse(raw);
+            return {
+              unlockedAll: Boolean(p.unlockedAll),
+              completedPhases: Array.isArray(p.completedPhases) ? p.completedPhases : [],
+              unlockedPhases: Array.isArray(p.unlockedPhases) ? p.unlockedPhases : [0],
+              scores: Array.isArray(p.scores) && p.scores.length === PHASE_COUNT ? p.scores : Array(PHASE_COUNT).fill(0)
+            };
+          }
+        } catch (err) {}
+        return {
+          unlockedAll: false,
+          completedPhases: [],
+          unlockedPhases: [0],
+          scores: Array(PHASE_COUNT).fill(0)
+        };
+      }
+
+      const saved = loadProgress();
+
+      function freshColState() {
+        return {
+          step: 'align', // 'align' | 'borrow' | 'subtract' | 'done'
+          topInputs: ['', '', '', ''],
+          botInputs: ['', '', '', ''],
+          resInputs: ['', '', '', ''],
+          topStatus: [null, null, null, null], // null | 'ok' | 'err'
+          botStatus: [null, null, null, null],
+          resStatus: [null, null, null, null],
+          borrowStage: 0, // 0: start, 1: clicked hundreds (1->0, tens->10), 2: clicked tens (10->9, ones->10), 3: clicked ones (10->9, tenths->10)
+          alignMsg: '',
+          subMsg: ''
+        };
+      }
+
+      const state = {
+        phase: 0,
+        scores: saved.scores.slice(),
+        completedPhases: saved.completedPhases.slice(),
+        unlockedPhases: saved.unlockedPhases.slice(),
+        unlockedAll: saved.unlockedAll,
+        teacherUnlocked: false,
+        phaseCounts: Array(PHASE_COUNT).fill(0),
+        currentQ: null,
+        lastPct: null,
+        usedFFGuidedPcts: [],
+        anchorPct: 25,
+        // Guided FF mode & steps (3 steps, step 3 combines comma shift + a input)
+        ffGuidedMode: 'step', // 'step' | 'direct'
+        guidedDirChoice: null,
+        guidedStep: 1,
+        guidedCommaShifts: 0,
+        guidedValues: { totalPct: '', a: '' },
+        // Guided Tolka mode & steps (3 steps, step 2 uses click 2 steps right)
+        tolkaGuidedMode: 'step', // 'step' | 'direct'
+        tolkaStep: 1,
+        tolkaDirChoice: null,
+        tolkaCommaShifts: 0,
+        tolkaValues: { pctVal: '', diffVal: '' },
+        // Helpers & attempts
+        showColHelper: false,
+        colBorrowDone: false,
+        colState: freshColState(),
+        itemAttempts: 0,
+        // Direkt batch (used by FF · D, Tolka · D, and Blandat)
+        batchItems: [],
+        batchIndex: 0,
+        batchTolkaDir: null,
+        batchTolkaVal: '',
+        // Parsons & Multi-select
+        parsonsPicked: [],
+        multiPicked: [],
+        // Common
+        answered: false,
+        wrongStreak: parseInt(localStorage.getItem(STREAK_KEY) || '0', 10) || 0,
+        locked: localStorage.getItem(LOCK_KEY) === 'true'
+      };
+
+      /* =====================================================================
+         DOM REFERENCES
+         ===================================================================== */
+      const visualStage = document.getElementById('visualStage');
+      const phaseLabel = document.getElementById('phaseLabel');
+      const modeToggleWrap = document.getElementById('modeToggleWrap');
+      const modeStepBtn = document.getElementById('modeStepBtn');
+      const modeDirectBtn = document.getElementById('modeDirectBtn');
+      const progressDots = document.getElementById('progressDots');
+      const scoreText = document.getElementById('scoreText');
+      const promptContainer = document.getElementById('promptContainer');
+      const snabbkollArea = document.getElementById('snabbkollArea');
+      const parsonsArea = document.getElementById('parsonsArea');
+      const clozeArea = document.getElementById('clozeArea');
+      const clozeSentence = document.getElementById('clozeSentence');
+      const clozeSubmitBtn = document.getElementById('clozeSubmitBtn');
+      const choiceArea = document.getElementById('choiceArea');
+      const multiSelectArea = document.getElementById('multiSelectArea');
+      const guidedStepsMount = document.getElementById('guidedStepsMount');
+      const direktBatchMount = document.getElementById('direktBatchMount');
+      const tolkaMount = document.getElementById('tolkaMount');
+      const feedbackBox = document.getElementById('feedbackBox');
+      const nextQuestionWrap = document.getElementById('nextQuestionWrap');
+      const nextQuestionBtn = document.getElementById('nextQuestionBtn');
+      const nextPhaseInlineBtn = document.getElementById('nextPhaseInlineBtn');
+      const lockOverlay = document.getElementById('lockOverlay');
+      const rulesBtn = document.getElementById('rulesBtn');
+      const rulesPanel = document.getElementById('rulesPanel');
+      const closeRulesBtn = document.getElementById('closeRulesBtn');
+      const themeBtn = document.getElementById('themeBtn');
+      const phaseTabs = Array.from(document.querySelectorAll('.phase-tab'));
+
+      /* =====================================================================
+         HELPERS
+         ===================================================================== */
+      function pick(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+
+      // Phase 1: FF · G (8 questions — every problem uses a UNIQUE percentage)
+      function pickUniqueFFGuidedPct(pool) {
+        const available = pool.filter((p) => !state.usedFFGuidedPcts.includes(p));
+        const chosen = available.length > 0 ? pick(available) : pickPctNoRepeat(pool);
+        state.usedFFGuidedPcts.push(chosen);
+        state.lastPct = chosen;
+        return chosen;
+      }
+
+      function genGuidedFF(count) {
+        if (count < 2) return makeChangeItem(count % 2 === 0 ? 'inc' : 'dec', pickUniqueFFGuidedPct([10, 20, 25, 30, 50]));
+        if (count < 4) return makeChangeItem(count % 2 === 0 ? 'inc' : 'dec', pickUniqueFFGuidedPct([5, 8, 12, 15, 35]));
+        if (count === 4 && !state.usedFFGuidedPcts.includes(1.5)) {
+          state.usedFFGuidedPcts.push(1.5);
+          state.lastPct = 1.5;
+          return Object.assign(makeChangeItem('dec', 1.5), { isWarmupUppstallning: true });
+        }
+        return makeChangeItem(count % 2 === 0 ? 'inc' : 'dec', pickUniqueFFGuidedPct([2.5, 4.5, 7.5, 12.5, 1.5, 3.5, 6.5]));
+      }
+
+      function pickPctNoRepeat(pool) {
+        const filtered = pool.filter((p) => p !== state.lastPct);
+        const chosen = filtered.length > 0 ? pick(filtered) : pick(pool);
+        state.lastPct = chosen;
+        return chosen;
+      }
+      function shuffle(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = tmp;
+        }
+        return copy;
+      }
+      function fmtSv(num, maxDecimals = 4) {
+        const rounded = Number(num.toFixed(maxDecimals));
+        return String(rounded).replace('.', ',').replace('-', '−');
+      }
+      function parseUserNumber(raw) {
+        if (typeof raw !== 'string') return NaN;
+        const cleaned = raw
+          .trim()
+          .replace(/%/g, '')
+          .replace(/\s+/g, '')
+          .replace(',', '.')
+          .replace('−', '-');
+        if (!cleaned || !/^-?\d*\.?\d+$/.test(cleaned)) return NaN;
+        return parseFloat(cleaned);
+      }
+      function isDecimalDecrease(item) {
+        return item && item.dir === 'dec' && !Number.isInteger(item.pct);
+      }
+      function ensureUnlocked(idx) {
+        if (!state.unlockedPhases.includes(idx)) state.unlockedPhases.push(idx);
+      }
+      function saveProgress() {
+        try {
+          localStorage.setItem(PROGRESS_KEY, JSON.stringify({
+            unlockedAll: state.unlockedAll,
+            completedPhases: state.completedPhases,
+            unlockedPhases: state.unlockedPhases,
+            scores: state.scores
+          }));
+        } catch (err) {}
+      }
+      function isPhaseUnlocked(idx) {
+        if (state.unlockedAll || state.teacherUnlocked || idx === 0) return true;
+        return state.unlockedPhases.includes(idx) || state.completedPhases.includes(idx - 1);
+      }
+      function applyUrlParams() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          if (params.get('unlocked') === 'true') state.unlockedAll = true;
+          const startParam = parseInt(params.get('start') || '', 10);
+          if (!Number.isNaN(startParam) && startParam >= 0 && startParam < PHASE_COUNT) {
+            state.phase = startParam;
+            ensureUnlocked(startParam);
+          }
+        } catch (err) {}
+      }
+
+      /* =====================================================================
+         QUESTION GENERATORS
+         ===================================================================== */
+      function makeChangeItem(dir, pct) {
+        const totalPct = dir === 'inc' ? Number((100 + pct).toFixed(4)) : Number((100 - pct).toFixed(4));
+        const aVal = Number((totalPct / 100).toFixed(4));
+        const sign = dir === 'inc' ? '+' : '−';
+        const label = dir === 'inc' ? 'Ökning' : 'Minskning';
+        return {
+          kind: 'to_a',
+          dir,
+          pct,
+          totalPct,
+          aVal,
+          sign,
+          label,
+          pctStr: fmtSv(pct, 3),
+          totalPctStr: fmtSv(totalPct, 3),
+          aStr: fmtSv(aVal, 4)
+        };
+      }
+
+      function makeTolkaItem(dir, pct) {
+        const base = makeChangeItem(dir, pct);
+        return Object.assign({}, base, { kind: 'tolka' });
+      }
+
+      // Phase 2: FF · S (Sammanfattning · FF — 5 questions, dynamic numbers, locked < = > order)
+      function genSammanfattningFF(count) {
+        const exPct = pick([10, 15, 20, 25, 30, 40]);
+        const exInc = Math.random() < 0.5;
+        const exLabel = exInc ? `Ökning med ${exPct}&nbsp;%` : `Minskning med ${exPct}&nbsp;%`;
+
+        const ffPool = shuffle([1.15, 1.05, 1.25, 1.08, 1.3, 0.8, 0.75, 0.9, 0.85, 0.65]).slice(0, 4);
+        const pctPool = shuffle([15, 120, 80, 2.5, 5, 35, 105, 75]).slice(0, 4);
+        const tilesFF = shuffle([
+          ...ffPool.map((v) => ({ label: fmtSv(v, 2), isCorrect: true })),
+          ...pctPool.map((v) => ({ label: `${fmtSv(v, 2)}&nbsp;%`, isCorrect: false }))
+        ]);
+
+        const items = [
+          {
+            type: 'parsons',
+            prompt: 'Sortera lösningsstegen i rätt ordning.',
+            panelTitle: 'Lösningsgång · FF',
+            exampleText: `Exempel: ${exLabel}`,
+            steps: [
+              { id: 's1', text: 'Avgör om det är en ökning (100 + p) eller minskning (100 − p).' },
+              { id: 's2', text: 'Räkna ut den nya procentsatsen efter förändringen.' },
+              { id: 's3', text: 'Flytta kommatecknet två steg åt vänster för att få a.' }
+            ],
+            correctOrder: ['s1', 's2', 's3'],
+            explanation: 'Först avgör du riktning, sedan räknar du ut nya procenten och sist skriver du den i decimalform.'
+          },
+          {
+            type: 'choice',
+            prompt: 'Vid en ökning är förändringsfaktorn (<em>a</em>)...',
+            visual: renderDisplayCard('Ökning', ''),
+            choices: [
+              { html: 'mindre än 1', ok: false },
+              { html: 'lika med 1', ok: false },
+              { html: 'större än 1', ok: true }
+            ],
+            explanation: 'Vid en ökning har du mer än 100&nbsp;%, alltså är a större än 1.'
+          },
+          {
+            type: 'choice',
+            prompt: 'Vid en minskning är förändringsfaktorn (<em>a</em>)...',
+            visual: renderDisplayCard('Minskning', ''),
+            choices: [
+              { html: 'mindre än 1', ok: true },
+              { html: 'lika med 1', ok: false },
+              { html: 'större än 1', ok: false }
+            ],
+            explanation: 'Vid en minskning har du mindre än 100&nbsp;%, alltså är a mindre än 1.'
+          },
+          {
+            type: 'choice',
+            prompt: 'Sant eller falskt: <em>"Förändringsfaktorn (a) skrivs alltid med ett %-tecken efter sig."</em>',
+            visual: renderNeutralRecallCard('Sant eller falskt'),
+            choices: [
+              { html: 'Sant', ok: false },
+              { html: 'Falskt', ok: true }
+            ],
+            explanation: 'Falskt — förändringsfaktorn (a) är i decimalform och skrivs utan %-tecken.'
+          },
+          {
+            type: 'multiselect',
+            prompt: 'Markera alla förändringsfaktorer.',
+            visual: renderNeutralRecallCard('Decimalform'),
+            tiles: tilesFF,
+            wrongHint: 'Kom ihåg att förändringsfaktorer skrivs i decimalform och saknar %-tecken.',
+            explanation: `Förändringsfaktorer skrivs i decimalform utan %-tecken: ${ffPool.map((v) => fmtSv(v, 2)).join(', ')}.`
+          }
+        ];
+        return items[count % items.length];
+      }
+
+      // Phase 5: Tolka · S (Sammanfattning · Tolka — 5 questions, dynamic numbers)
+      function genSammanfattningTolka(count) {
+        const exA = pick([0.8, 0.75, 0.9, 1.15, 1.25, 1.05]);
+        const exAStr = fmtSv(exA, 2);
+
+        const tfDecA = pick([0.85, 0.7, 0.8, 0.92, 0.65]);
+        const tfDecAStr = fmtSv(tfDecA, 2);
+
+        const decPool = shuffle([0.85, 0.7, 0.98, 0.5, 0.6, 0.75, 0.92, 0.4]).slice(0, 4);
+        const incPool = shuffle([1.05, 1.2, 1.15, 1.01, 1.3, 1.5, 1.08, 2.1]).slice(0, 4);
+        const tilesTolka = shuffle([
+          ...decPool.map((v) => ({ label: fmtSv(v, 2), isCorrect: true })),
+          ...incPool.map((v) => ({ label: fmtSv(v, 2), isCorrect: false }))
+        ]);
+
+        const trapPct = pick([20, 30, 40, 10]);
+        const trapA = Number(((100 - trapPct) / 100).toFixed(2));
+        const trapAStr = fmtSv(trapA, 2);
+        const trapShowPct = 100 - trapPct;
+
+        const smallP = pick([2, 3, 4, 5, 6, 7, 8, 9]);
+        const smallA = Number((1 + smallP / 100).toFixed(2));
+        const smallAStr = fmtSv(smallA, 2);
+
+        const items = [
+          {
+            type: 'parsons',
+            prompt: 'Sortera lösningsstegen för att tolka <em>a</em>.',
+            panelTitle: 'Lösningsgång · Tolka',
+            exampleText: `Exempel: <em>a</em> = ${exAStr}`,
+            steps: [
+              { id: 't1', text: 'Avgör om a är större än 1 (ökning) eller mindre än 1 (minskning).' },
+              { id: 't2', text: 'Omvandla a till procentform (flytta kommatecknet två steg åt höger).' },
+              { id: 't3', text: 'Räkna ut skillnaden mellan procenttalet och 100 %.' }
+            ],
+            correctOrder: ['t1', 't2', 't3'],
+            explanation: 'Först avgör du riktning, sedan omvandlar du till % och sist räknar du skillnaden mot 100&nbsp;%.'
+          },
+          {
+            type: 'choice',
+            prompt: `Sant eller falskt: <em>"Om förändringsfaktorn är mindre än 1 (t.ex. a = ${tfDecAStr}) har det skett en ökning."</em>`,
+            visual: renderNeutralRecallCard('Sant eller falskt'),
+            choices: [
+              { html: 'Sant', ok: false },
+              { html: 'Falskt', ok: true }
+            ],
+            explanation: 'Falskt — när a är mindre än 1 motsvarar det mindre än 100&nbsp;%, alltså en minskning.'
+          },
+          {
+            type: 'multiselect',
+            prompt: 'Markera alla förändringsfaktorer som visar en <strong>minskning</strong>.',
+            visual: renderNeutralRecallCard(''),
+            tiles: tilesTolka,
+            wrongHint: 'En minskning har alltid en förändringsfaktor som är mindre än 1.',
+            explanation: `Alla värden mindre än 1 visar en minskning: ${decPool.map((v) => fmtSv(v, 2)).join(', ')}.`
+          },
+          {
+            type: 'choice',
+            prompt: `Vad motsvarar <strong><em>a</em> = ${trapAStr}</strong>?`,
+            visual: renderDisplayCard(`<em>a</em> = ${trapAStr}`, 'Tolka förändringen'),
+            choices: shuffle([
+              { html: `Minskning med<br>${trapPct}&nbsp;%`, ok: true },
+              { html: `Minskning med<br>${trapShowPct}&nbsp;%`, ok: false },
+              { html: `Ökning med<br>${Math.round(trapShowPct / 10)}&nbsp;%`, ok: false }
+            ]),
+            explanation: `${trapAStr} = ${trapShowPct}&nbsp;%. Skillnaden från 100&nbsp;% är 100&nbsp;% − ${trapShowPct}&nbsp;% = ${trapPct}&nbsp;%, alltså en minskning med ${trapPct}&nbsp;%.`
+          },
+          {
+            type: 'cloze',
+            prompt: `Vad motsvarar <em>a</em> = ${smallAStr}?`,
+            visual: renderDisplayCard(`<em>a</em> = ${smallAStr}`, 'Decimal → Procent'),
+            parts: [
+              `Om <em>a</em> = ${smallAStr} har det skett en `,
+              { options: ['ökning', 'minskning'], answer: 'ökning' },
+              ' med ',
+              { options: [`${smallP}&nbsp;%`, `${smallP * 10}&nbsp;%`], answer: `${smallP}&nbsp;%` },
+              '.'
+            ],
+            explanation: `${smallAStr} = ${100 + smallP}&nbsp;%, vilket är en ökning med ${smallP}&nbsp;% (inte ${smallP * 10}&nbsp;%, som skulle vara a = ${fmtSv(1 + smallP / 10, 1)}).`
+          }
+        ];
+        return items[count % items.length];
+      }
+
+      // Phase 3: FF · D (3 items per round)
+      function genDirektBatch(roundIdx) {
+        if (roundIdx === 0) {
+          return [
+            makeChangeItem('inc', pickPctNoRepeat([10, 20, 30])),
+            makeChangeItem('dec', pickPctNoRepeat([10, 20, 25])),
+            makeChangeItem('inc', pickPctNoRepeat([15, 40, 50]))
+          ];
+        }
+        if (roundIdx === 1) {
+          return [
+            makeChangeItem('dec', pickPctNoRepeat([5, 8, 15])),
+            makeChangeItem('inc', pickPctNoRepeat([3, 7, 12])),
+            makeChangeItem('dec', pickPctNoRepeat([2.5, 4.5, 7.5]))
+          ];
+        }
+        return [
+          makeChangeItem('inc', pickPctNoRepeat([12, 18, 22])),
+          makeChangeItem('dec', pickPctNoRepeat([1.5, 3.5, 6.5])),
+          makeChangeItem('inc', pickPctNoRepeat([2.5, 4.5, 12.5]))
+        ];
+      }
+
+      // Phase 6: Tolka · D (3 items per round)
+      function genTolkaBatch(roundIdx) {
+        if (roundIdx === 0) {
+          return [
+            makeTolkaItem('inc', pickPctNoRepeat([10, 20, 30])),
+            makeTolkaItem('dec', pickPctNoRepeat([10, 20, 25])),
+            makeTolkaItem('inc', pickPctNoRepeat([15, 40, 50]))
+          ];
+        }
+        if (roundIdx === 1) {
+          return [
+            makeTolkaItem('dec', pickPctNoRepeat([5, 8, 15])),
+            makeTolkaItem('inc', pickPctNoRepeat([3, 7, 12])),
+            makeTolkaItem('dec', pickPctNoRepeat([2.5, 6, 35]))
+          ];
+        }
+        return [
+          makeTolkaItem('inc', pickPctNoRepeat([115, 140, 200])),
+          makeTolkaItem('dec', pickPctNoRepeat([2.5, 7.5, 1.5])),
+          makeTolkaItem('inc', pickPctNoRepeat([120, 150, 125]))
+        ];
+      }
+
+      // Phase 7: Blandat (3 mixed items per round)
+      function genBlandatBatch() {
+        const pool = [10, 15, 20, 25, 30, 35, 5, 8, 12, 2.5, 4.5, 7.5, 1.5, 18];
+        return [
+          Math.random() < 0.5
+            ? makeChangeItem(pick(['inc', 'dec']), pickPctNoRepeat(pool))
+            : makeTolkaItem(pick(['inc', 'dec']), pickPctNoRepeat(pool)),
+          Math.random() < 0.5
+            ? makeChangeItem(pick(['inc', 'dec']), pickPctNoRepeat(pool))
+            : makeTolkaItem(pick(['inc', 'dec']), pickPctNoRepeat(pool)),
+          Math.random() < 0.5
+            ? makeChangeItem(pick(['inc', 'dec']), pickPctNoRepeat(pool))
+            : makeTolkaItem(pick(['inc', 'dec']), pickPctNoRepeat(pool))
+        ];
+      }
+
+      // Phase 4: Tolka · G
+      function genTolkaQuestion(count) {
+        if (count < 2) return makeTolkaItem(count % 2 === 0 ? 'inc' : 'dec', pickPctNoRepeat([10, 20, 25, 30, 50]));
+        if (count < 4) return makeTolkaItem(count % 2 === 0 ? 'inc' : 'dec', pickPctNoRepeat([5, 8, 12, 15, 35]));
+        return makeTolkaItem('inc', pickPctNoRepeat([115, 140, 200]));
+      }
+
+      /* =====================================================================
+         VISUAL STAGE RENDERERS (Left column)
+         ===================================================================== */
+      function renderAnchorExplorer() {
+        const p = state.anchorPct;
+        const total = 100 + p;
+        const aVal = total / 100;
+        const aStr = aVal.toFixed(2).replace('.', ',');
+        const sign = p >= 0 ? '+' : '−';
+        const absP = Math.abs(p);
+        const startWidth = 50; // 100% = half of 200% track
+        const totalWidth = Math.max(0, Math.min(100, (total / 200) * 100));
+        const deltaWidth = Math.abs(totalWidth - startWidth);
+        const deltaLeft = p >= 0 ? startWidth : totalWidth;
+        const presetValues = [-50, -20, -15, 5, 12, 25, 100];
+
+        const deltaCls = p >= 0 ? 'bg-emerald-500' : 'bg-rose-500';
+
+        const btnsHtml = presetValues.map((val) => {
+          const isActive = val === p;
+          const lbl = val > 0 ? `+${val} %` : `−${Math.abs(val)} %`;
+          return `<button type="button" data-anchor="${val}" class="px-2 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+            isActive
+              ? 'bg-indigo-600 text-white shadow-sm'
+              : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700'
+          }">${lbl}</button>`;
+        }).join('');
+
+        visualStage.innerHTML = `
+          <div class="w-full flex flex-col gap-3 px-1">
+            <div class="p-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/60 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+              <strong>Förändringsfaktor (<em>a</em>)</strong> är ett kortare sätt att räkna med procentförändringar.
+              Dra i reglaget eller klicka på olika procentsatser för att se vad som händer med <em>a</em>-värdet innan du gör snabbkollen.
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2.5">
+
+              <div class="space-y-1">
+                <div class="flex items-center justify-between text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  <span>Start</span>
+                  <span class="tabular-nums">100 % = 1,00</span>
+                </div>
+                <div class="w-full h-7 rounded-lg bg-slate-200 dark:bg-slate-700 overflow-hidden relative">
+                  <div class="h-full bg-indigo-600 flex items-center justify-center text-white text-xs font-bold" style="width: 50%">100 %</div>
+                </div>
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex items-center justify-between text-xs font-semibold">
+                  <span class="text-slate-600 dark:text-slate-300">Ny procent</span>
+                  <span class="text-indigo-600 dark:text-indigo-400 font-bold tabular-nums">${total} % → <em>a</em> = ${aStr}</span>
+                </div>
+                <div class="w-full h-7 rounded-lg bg-slate-200 dark:bg-slate-700 overflow-hidden relative">
+                  <div class="h-full bg-indigo-600 flex items-center justify-center text-white text-xs font-bold transition-all" style="width: ${Math.min(startWidth, totalWidth)}%">
+                    ${total >= 50 ? `${Math.min(100, total)} %` : ''}
+                  </div>
+                  ${p !== 0 ? `<div class="h-full ${deltaCls} flex items-center justify-center text-white text-[11px] font-bold absolute top-0 transition-all" style="left: ${deltaLeft}%; width: ${deltaWidth}%">${deltaWidth >= 10 ? `${sign}${absP} %` : ''}</div>` : ''}
+                </div>
+              </div>
+
+              <div class="pt-2 border-t border-slate-200 dark:border-slate-700 text-center text-sm sm:text-base font-bold text-slate-900 dark:text-white tabular-nums">
+                100 % ${sign} ${absP} % = ${total} % <span class="text-indigo-600 dark:text-indigo-400 mx-1">→</span> <em>a</em> = ${aStr}
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-2.5">
+              <div class="text-xs font-medium text-slate-500 dark:text-slate-400 text-center">
+                Dra i reglaget eller klicka på en procentsats och se vad som händer med <em>a</em>.
+              </div>
+              <div class="flex flex-wrap items-center justify-center gap-1.5">${btnsHtml}</div>
+              <input id="anchorSlider" type="range" min="-50" max="100" step="1" value="${p}"
+                class="w-full accent-indigo-600 cursor-pointer" />
+            </div>
+          </div>
+        `;
+
+        visualStage.querySelectorAll('[data-anchor]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.anchorPct = parseInt(btn.dataset.anchor, 10);
+            renderAnchorExplorer();
+          });
+        });
+        const slider = document.getElementById('anchorSlider');
+        if (slider) {
+          slider.addEventListener('input', () => {
+            state.anchorPct = parseInt(slider.value, 10);
+            renderAnchorExplorer();
+          });
+        }
+      }
+
+      function renderDisplayCard(contentHtml, subLabel = '') {
+        return `
+          <div class="flex flex-col items-center justify-center gap-3 text-center px-4">
+            <div class="text-5xl sm:text-6xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight whitespace-nowrap">
+              ${contentHtml}
+            </div>
+            ${subLabel ? `<div class="text-xs sm:text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">${subLabel}</div>` : ''}
+          </div>
+        `;
+      }
+
+      function renderNeutralRecallCard(labelText) {
+        return `
+          <div class="flex flex-col items-center justify-center gap-3 text-center px-6">
+            <div class="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 flex items-center justify-center text-3xl font-extrabold border border-slate-200 dark:border-slate-700">
+              ?
+            </div>
+            <div class="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              ${labelText}
+            </div>
+          </div>
+        `;
+      }
+
+      function renderLeftCardForFF(item) {
+        return `
+          <div class="flex flex-col items-center justify-center gap-2 text-center px-4">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+              UPPGIFT
+            </div>
+            <div class="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-white leading-tight whitespace-nowrap">
+              ${item.label} med ${item.pctStr} %
+            </div>
+          </div>
+        `;
+      }
+
+      function renderLeftCardForTolka(item) {
+        return `
+          <div class="flex flex-col items-center justify-center gap-2 text-center px-4">
+            <div class="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Förändringsfaktor
+            </div>
+            <div class="text-5xl sm:text-6xl font-extrabold tracking-tight text-indigo-600 dark:text-indigo-400 whitespace-nowrap">
+              <em>a</em> = ${item.aStr}
+            </div>
+          </div>
+        `;
+      }
+
+      function renderParsonsLeftPanel(q) {
+        const slots = q.correctOrder.map((_, idx) => {
+          const pickedId = state.parsonsPicked[idx];
+          const stepObj = pickedId ? q.steps.find((st) => st.id === pickedId) : null;
+          if (stepObj) {
+            return `
+              <div class="w-full p-3.5 rounded-xl border-2 border-indigo-400 dark:border-indigo-500 bg-indigo-50/70 dark:bg-indigo-950/40 flex items-start gap-3 animate-fade-slide">
+                <span class="w-7 h-7 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                <span class="text-sm sm:text-base font-medium text-slate-900 dark:text-white leading-snug text-left">${stepObj.text}</span>
+              </div>
+            `;
+          }
+          return `
+            <div class="w-full p-3.5 rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/30 flex items-center gap-3">
+              <span class="w-7 h-7 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400 text-xs font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+              <span class="text-xs sm:text-sm font-medium text-slate-400 dark:text-slate-500 italic">Välj steg ${idx + 1} till höger…</span>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="w-full flex flex-col gap-3 px-1">
+            ${q.exampleText ? `<div class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 text-center">${q.exampleText}</div>` : ''}
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-center">
+              ${q.panelTitle || 'Din ordning'}
+            </div>
+            ${slots}
+          </div>
+        `;
+      }
+
+      /* =====================================================================
+         INTERACTIVE 3-STEP UPPSTÄLLNING & CLICK-TO-BORROW (LEFT PANEL)
+         ===================================================================== */
+      function getExpectedSubDigits(pct) {
+        const botParts = pct.toFixed(1).split('.');
+        const botInt = botParts[0].padStart(3, ' ').split('').map((c) => c.trim());
+        const botDec = botParts[1];
+        const resVal = Number((100 - pct).toFixed(1));
+        const resParts = resVal.toFixed(1).split('.');
+        const resInt = resParts[0].padStart(3, ' ').split('').map((c) => c.trim());
+        const resDec = resParts[1];
+        return {
+          top: ['1', '0', '0', '0'],
+          bot: [botInt[0], botInt[1], botInt[2], botDec],
+          res: [resInt[0], resInt[1], resInt[2], resDec],
+          resStr: fmtSv(resVal, 1)
+        };
+      }
+
+      function renderColumnSubHelper(pct) {
+        const exp = getExpectedSubDigits(pct);
+        const cs = state.colState;
+        const pctStr = fmtSv(pct, 1);
+
+        function statusBorder(st) {
+          if (st === 'ok') return 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200';
+          if (st === 'err') return 'border-rose-500 bg-rose-50 dark:bg-rose-950/60 text-rose-800 dark:text-rose-200';
+          return 'border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:border-indigo-500';
+        }
+
+        // Step A: Align numbers with input boxes
+        if (cs.step === 'align') {
+          const topBoxes = [0, 1, 2, 3].map((i) => `
+            <input data-col-row="top" data-col-idx="${i}" type="text" maxlength="1" inputmode="numeric" value="${cs.topInputs[i]}"
+              class="w-10 h-11 text-center text-2xl font-bold rounded-lg border-2 focus:outline-none select-text ${statusBorder(cs.topStatus[i])}" />
+          `).join('');
+          const botBoxes = [0, 1, 2, 3].map((i) => `
+            <input data-col-row="bot" data-col-idx="${i}" type="text" maxlength="1" inputmode="numeric" value="${cs.botInputs[i]}"
+              class="w-10 h-11 text-center text-2xl font-bold rounded-lg border-2 focus:outline-none select-text ${statusBorder(cs.botStatus[i])}" />
+          `).join('');
+
+          return `
+            <div class="w-full max-w-[330px] p-5 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border-2 border-amber-200 dark:border-amber-800/70 animate-fade-slide flex flex-col items-center gap-3">
+              <div class="text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+                Uppställning · Steg 1 av 3
+              </div>
+              <div class="text-xs text-center text-slate-700 dark:text-slate-300 leading-snug">
+                Ställ upp <strong>100,0 − ${pctStr}</strong> med kommatecknen rakt under varandra.
+              </div>
+
+              <div class="col-sub-grid mt-1">
+                <span></span>
+                ${topBoxes[0]}
+                ${topBoxes[1]}
+                ${topBoxes[2]}
+                <span class="text-amber-600 dark:text-amber-400 text-3xl font-extrabold">,</span>
+                ${topBoxes[3]}
+
+                <span class="text-rose-600 dark:text-rose-400 text-2xl font-bold">−</span>
+                ${botBoxes[0]}
+                ${botBoxes[1]}
+                ${botBoxes[2]}
+                <span class="text-amber-600 dark:text-amber-400 text-3xl font-extrabold">,</span>
+                ${botBoxes[3]}
+              </div>
+
+              <div class="w-full max-w-[238px] border-t-2 border-slate-800 dark:border-slate-200 mt-1"></div>
+
+              ${cs.alignMsg ? `<div class="text-xs font-semibold text-rose-700 dark:text-rose-300 text-center">${cs.alignMsg}</div>` : ''}
+
+              <button id="checkAlignBtn" type="button" class="mt-1 px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm cursor-pointer">
+                Kontrollera uppställning
+              </button>
+            </div>
+          `;
+        }
+
+        // Step B: Click-to-borrow & Step C: Subtract
+        const b = cs.borrowStage;
+        const supVals = [
+          b >= 1 ? '0' : '',
+          b === 1 ? '10' : (b >= 2 ? '9' : ''),
+          b === 2 ? '10' : (b >= 3 ? '9' : ''),
+          b >= 3 ? '10' : ''
+        ];
+        const crossed = [
+          b >= 1,
+          b >= 1,
+          b >= 2,
+          b >= 3
+        ];
+
+        function topDigitHtml(i, val) {
+          const isTarget = cs.step === 'borrow' && (
+            (b === 0 && i === 0) ||
+            (b === 1 && i === 1) ||
+            (b === 2 && i === 2)
+          );
+          if (isTarget) {
+            return `
+              <button type="button" data-borrow-click="${i}" class="w-10 h-11 rounded-lg bg-amber-200 hover:bg-amber-300 dark:bg-amber-700/70 dark:hover:bg-amber-600/80 border-2 border-amber-500 text-2xl font-extrabold text-slate-900 dark:text-white cursor-pointer borrow-pulse transition-all">
+                ${b === 0 ? val : supVals[i]}
+              </button>
+            `;
+          }
+          return `
+            <span class="text-3xl font-bold text-slate-900 dark:text-white ${crossed[i] ? 'line-through opacity-35' : ''}">
+              ${val}
+            </span>
+          `;
+        }
+
+        const supRowHtml = `
+          <div class="col-sub-grid text-sm font-extrabold text-amber-700 dark:text-amber-300 h-5">
+            <span></span>
+            <span>${b >= 1 ? '0' : ''}</span>
+            <span class="${b >= 2 ? 'line-through opacity-50' : ''}">${b >= 1 ? (b === 1 ? '' : '10') : ''}</span>
+            <span class="${b >= 3 ? 'line-through opacity-50' : ''}">${b >= 2 ? (b === 2 ? '' : '10') : ''}</span>
+            <span></span>
+            <span>${b >= 3 ? '10' : ''}</span>
+          </div>
+          ${b >= 2 ? `<div class="col-sub-grid text-xs font-extrabold text-indigo-700 dark:text-indigo-300 -mt-1.5 h-4">
+            <span></span><span></span><span>9</span><span>${b >= 3 ? '9' : ''}</span><span></span><span></span>
+          </div>` : ''}
+        `;
+
+        let bottomActionHtml = '';
+        if (cs.step === 'borrow') {
+          const hintText = b === 0
+            ? `0 är mindre än ${exp.bot[3]}. <strong>Klicka på 1:an</strong> (hundratal) för att låna.`
+            : b === 1
+              ? `Bra! Nu har tiotalet 10. <strong>Klicka på tiotalet (10)</strong> för att låna vidare.`
+              : `Nu har entalet 10. <strong>Klicka på entalet (10)</strong> för att låna till tiondelen.`;
+          bottomActionHtml = `
+            <div class="col-sub-grid text-2xl font-bold text-slate-300 dark:text-slate-600">
+              <span></span><span>?</span><span>?</span><span>?</span>
+              <span class="text-amber-600 dark:text-amber-400">,</span>
+              <span>?</span>
+            </div>
+            <div class="text-xs text-amber-900 dark:text-amber-200 bg-amber-100/80 dark:bg-amber-900/40 border border-amber-300 dark:border-amber-700 rounded-xl p-2.5 text-center leading-snug">
+              ${hintText}
+            </div>
+          `;
+        } else {
+          // subtract or done
+          const resBoxes = [0, 1, 2, 3].map((i) => `
+            <input data-col-row="res" data-col-idx="${i}" type="text" maxlength="1" inputmode="numeric" value="${cs.resInputs[i]}" ${cs.step === 'done' ? 'disabled' : ''}
+              class="w-10 h-11 text-center text-2xl font-bold rounded-lg border-2 focus:outline-none select-text ${statusBorder(cs.resStatus[i])}" />
+          `).join('');
+          bottomActionHtml = `
+            <div class="col-sub-grid">
+              <span></span>
+              ${resBoxes[0]}
+              ${resBoxes[1]}
+              ${resBoxes[2]}
+              <span class="text-amber-600 dark:text-amber-400 text-3xl font-extrabold">,</span>
+              ${resBoxes[3]}
+            </div>
+            ${cs.subMsg ? `<div class="text-xs font-semibold ${cs.step === 'done' ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'} text-center">${cs.subMsg}</div>` : ''}
+            ${cs.step === 'subtract' ? `
+              <div class="text-xs text-slate-600 dark:text-slate-300 text-center">
+                Subtrahera varje kolumn från höger till vänster.
+              </div>
+              <button id="checkSubBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm cursor-pointer">
+                Kontrollera svar
+              </button>
+            ` : `
+              <button id="fillAnswerBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm cursor-pointer">
+                Fyll i ${exp.resStr} i svarsrutan →
+              </button>
+            `}
+          `;
+        }
+
+        const stepLabel = cs.step === 'borrow' ? 'Steg 2 av 3 · Låna' : (cs.step === 'subtract' ? 'Steg 3 av 3 · Räkna ut' : 'Klart!');
+
+        return `
+          <div class="w-full max-w-[330px] p-5 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border-2 border-amber-200 dark:border-amber-800/70 animate-fade-slide flex flex-col items-center gap-2.5">
+            <div class="text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+              Uppställning · ${stepLabel}
+            </div>
+
+            ${supRowHtml}
+
+            <div class="col-sub-grid leading-tight">
+              <span></span>
+              ${topDigitHtml(0, '1')}
+              ${topDigitHtml(1, '0')}
+              ${topDigitHtml(2, '0')}
+              <span class="text-amber-600 dark:text-amber-400 text-3xl font-extrabold">,</span>
+              <span class="text-3xl font-bold text-slate-900 dark:text-white ${crossed[3] ? 'line-through opacity-35' : ''}">0</span>
+
+              <span class="text-rose-600 dark:text-rose-400 text-2xl font-bold">−</span>
+              <span class="text-3xl font-bold text-slate-900 dark:text-white">${exp.bot[0]}</span>
+              <span class="text-3xl font-bold text-slate-900 dark:text-white">${exp.bot[1]}</span>
+              <span class="text-3xl font-bold text-slate-900 dark:text-white">${exp.bot[2]}</span>
+              <span class="text-amber-600 dark:text-amber-400 text-3xl font-extrabold">,</span>
+              <span class="text-3xl font-bold text-slate-900 dark:text-white">${exp.bot[3]}</span>
+            </div>
+
+            <div class="w-full max-w-[238px] border-t-2 border-slate-800 dark:border-slate-200"></div>
+
+            ${bottomActionHtml}
+          </div>
+        `;
+      }
+
+      function bindColHelperEvents(pct) {
+        const cs = state.colState;
+        const exp = getExpectedSubDigits(pct);
+
+        // Save input edits on the fly
+        visualStage.querySelectorAll('[data-col-row]').forEach((inp) => {
+          inp.addEventListener('input', () => {
+            const row = inp.dataset.colRow;
+            const idx = parseInt(inp.dataset.colIdx, 10);
+            const clean = inp.value.replace(/\D/g, '').slice(0, 1);
+            inp.value = clean;
+            if (row === 'top') {
+              cs.topInputs[idx] = clean;
+              cs.topStatus[idx] = null;
+            } else if (row === 'bot') {
+              cs.botInputs[idx] = clean;
+              cs.botStatus[idx] = null;
+            } else {
+              cs.resInputs[idx] = clean;
+              cs.resStatus[idx] = null;
+            }
+            if (clean) {
+              // Auto-advance focus
+              if (row === 'res' && idx > 0) {
+                const prev = visualStage.querySelector(`[data-col-row="res"][data-col-idx="${idx - 1}"]`);
+                if (prev) prev.focus();
+              } else if (row !== 'res' && idx < 3) {
+                const next = visualStage.querySelector(`[data-col-row="${row}"][data-col-idx="${idx + 1}"]`);
+                if (next) next.focus();
+              }
+            }
+          });
+        });
+
+        const checkAlignBtn = document.getElementById('checkAlignBtn');
+        if (checkAlignBtn) {
+          checkAlignBtn.addEventListener('click', () => {
+            let ok = true;
+            for (let i = 0; i < 4; i++) {
+              const tOk = cs.topInputs[i] === exp.top[i];
+              cs.topStatus[i] = tOk ? 'ok' : 'err';
+              if (!tOk) ok = false;
+
+              const bOk = cs.botInputs[i] === exp.bot[i];
+              cs.botStatus[i] = bOk ? 'ok' : 'err';
+              if (!bOk) ok = false;
+            }
+            if (ok) {
+              cs.alignMsg = '';
+              cs.step = 'borrow';
+              cs.borrowStage = 0;
+            } else {
+              cs.alignMsg = 'Röda rutor behöver ändras — kolla placeringen vid kommatecknet.';
+            }
+            updateLeftVisual();
+          });
+        }
+
+        visualStage.querySelectorAll('[data-borrow-click]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = parseInt(btn.dataset.borrowClick, 10);
+            if (cs.borrowStage === 0 && idx === 0) {
+              cs.borrowStage = 1;
+            } else if (cs.borrowStage === 1 && idx === 1) {
+              cs.borrowStage = 2;
+            } else if (cs.borrowStage === 2 && idx === 2) {
+              cs.borrowStage = 3;
+              cs.step = 'subtract';
+            }
+            updateLeftVisual();
+          });
+        });
+
+        const checkSubBtn = document.getElementById('checkSubBtn');
+        if (checkSubBtn) {
+          checkSubBtn.addEventListener('click', () => {
+            let ok = true;
+            for (let i = 0; i < 4; i++) {
+              const rOk = cs.resInputs[i] === exp.res[i];
+              cs.resStatus[i] = rOk ? 'ok' : 'err';
+              if (!rOk) ok = false;
+            }
+            if (ok) {
+              cs.step = 'done';
+              cs.subMsg = `Rätt! 100,0 − ${fmtSv(pct, 1)} = ${exp.resStr}`;
+            } else {
+              cs.subMsg = 'Kolla de röda siffrorna — subtrahera en kolumn i taget.';
+            }
+            updateLeftVisual();
+          });
+        }
+
+        const fillAnswerBtn = document.getElementById('fillAnswerBtn');
+        if (fillAnswerBtn) {
+          fillAnswerBtn.addEventListener('click', () => {
+            if (state.phase === 1 && state.guidedStep === 2) {
+              state.guidedValues.totalPct = exp.resStr;
+              const gInp = document.getElementById('gStep2Input');
+              if (gInp) { gInp.value = exp.resStr; gInp.focus(); }
+            }
+          });
+        }
+      }
+
+      function updateLeftVisual() {
+        if (state.phase === 0) {
+          renderAnchorExplorer();
+        } else if (state.phase === 1) {
+          if (state.showColHelper && isDecimalDecrease(state.currentQ)) {
+            visualStage.innerHTML = renderColumnSubHelper(state.currentQ.pct);
+            bindColHelperEvents(state.currentQ.pct);
+          } else {
+            visualStage.innerHTML = renderLeftCardForFF(state.currentQ);
+          }
+        } else if (state.phase === 2 || state.phase === 5) {
+          if (state.currentQ && state.currentQ.type === 'parsons') {
+            visualStage.innerHTML = renderParsonsLeftPanel(state.currentQ);
+          } else {
+            visualStage.innerHTML = state.currentQ.visual;
+          }
+        } else if (state.phase === 3) {
+          const activeItem = state.batchItems[state.batchIndex];
+          if (state.showColHelper && isDecimalDecrease(activeItem)) {
+            visualStage.innerHTML = renderColumnSubHelper(activeItem.pct);
+            bindColHelperEvents(activeItem.pct);
+          } else if (activeItem) {
+            visualStage.innerHTML = renderLeftCardForFF(activeItem);
+          } else {
+            visualStage.innerHTML = renderDisplayCard('<em>a</em>', 'Förändringsfaktor');
+          }
+        } else if (state.phase === 4) {
+          visualStage.innerHTML = renderLeftCardForTolka(state.currentQ);
+        } else if (state.phase === 6 || state.phase === 7) {
+          const activeItem = state.batchItems[state.batchIndex];
+          if (activeItem) {
+            if (activeItem.kind === 'tolka') {
+              visualStage.innerHTML = renderLeftCardForTolka(activeItem);
+            } else if (state.showColHelper && isDecimalDecrease(activeItem)) {
+              visualStage.innerHTML = renderColumnSubHelper(activeItem.pct);
+              bindColHelperEvents(activeItem.pct);
+            } else {
+              visualStage.innerHTML = renderLeftCardForFF(activeItem);
+            }
+          } else {
+            visualStage.innerHTML = renderDisplayCard('Bra jobbat!', 'Alla 3 klara');
+          }
+        }
+      }
+
+      /* =====================================================================
+         COMMA SHIFTER TILE HELPERS
+         ===================================================================== */
+      function renderCommaShiftTilesLeft(totalPctStr, shiftsLeft) {
+        const parts = totalPctStr.split(',');
+        const intPart = parts[0];
+        const decPart = parts[1] || '';
+        const paddedInt = intPart.length < 3 ? '0' + intPart : intPart;
+        const digits = (paddedInt + decPart).split('');
+        const commaPos = Math.max(0, paddedInt.length - shiftsLeft);
+
+        let html = '';
+        for (let i = 0; i <= digits.length; i++) {
+          if (i === commaPos) {
+            html += `<span class="inline-flex items-center justify-center w-9 h-11 rounded-lg bg-amber-400 text-slate-900 font-extrabold text-2xl shadow-sm transition-all">,</span>`;
+          }
+          if (i < digits.length) {
+            html += `<span class="inline-flex items-center justify-center w-10 h-11 rounded-lg bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-extrabold text-2xl shadow-sm">${digits[i]}</span>`;
+          }
+        }
+        return html;
+      }
+
+      function renderCommaShiftTilesRight(aStr, shiftsRight) {
+        const parts = aStr.split(',');
+        const intPart = parts[0];
+        let decPart = parts[1] || '';
+        while (decPart.length < 2) decPart += '0';
+        const digits = (intPart + decPart).split('');
+        const commaPos = Math.min(digits.length, intPart.length + shiftsRight);
+
+        let html = '';
+        for (let i = 0; i <= digits.length; i++) {
+          if (i === commaPos) {
+            html += `<span class="inline-flex items-center justify-center w-9 h-11 rounded-lg bg-amber-400 text-slate-900 font-extrabold text-2xl shadow-sm transition-all">,</span>`;
+          }
+          if (i < digits.length) {
+            html += `<span class="inline-flex items-center justify-center w-10 h-11 rounded-lg bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-extrabold text-2xl shadow-sm">${digits[i]}</span>`;
+          }
+        }
+        return html;
+      }
+
+      /* =====================================================================
+         PHASE 0: BEGREPP — Snabbkoll (6 dropdowns, per-box evaluation)
+         ===================================================================== */
+      function renderSnabbkoll() {
+        const selectCls = 'mx-1 px-2 py-1 rounded-lg border-2 border-indigo-300 dark:border-indigo-700 bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 font-bold text-sm sm:text-base focus:outline-none focus:border-indigo-500 cursor-pointer';
+        snabbkollArea.innerHTML = `
+          <div class="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-3.5 text-sm sm:text-base leading-relaxed text-slate-900 dark:text-white">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Snabbkoll (måste klaras för att gå vidare)
+            </div>
+            <div>
+              1. Vid en <span class="font-bold text-slate-900 dark:text-white">ökning</span> utgår jag från
+              <select data-sk="0" class="${selectCls}">
+                <option value="">välj...</option>
+                <option value="100 %">100 %</option>
+                <option value="0 %">0 %</option>
+                <option value="1 %">1 %</option>
+              </select>
+              och
+              <select data-sk="1" class="${selectCls}">
+                <option value="">välj...</option>
+                <option value="adderar">adderar</option>
+                <option value="subtraherar">subtraherar</option>
+              </select>
+              procentsatsen.
+            </div>
+            <div>
+              2. Vid en <span class="font-bold text-slate-900 dark:text-white">minskning</span> utgår jag från
+              <select data-sk="2" class="${selectCls}">
+                <option value="">välj...</option>
+                <option value="100 %">100 %</option>
+                <option value="0 %">0 %</option>
+                <option value="1 %">1 %</option>
+              </select>
+              och
+              <select data-sk="3" class="${selectCls}">
+                <option value="">välj...</option>
+                <option value="adderar">adderar</option>
+                <option value="subtraherar">subtraherar</option>
+              </select>
+              procentsatsen.
+            </div>
+            <div>
+              3. Förändringsfaktorn skrivs med variabeln
+              <select data-sk="4" class="${selectCls}">
+                <option value="">välj...</option>
+                <option value="a">a</option>
+                <option value="C">C</option>
+                <option value="x">x</option>
+              </select>
+              och står för
+              <select data-sk="5" class="${selectCls}">
+                <option value="">välj...</option>
+                <option value="decimalformen av det nya procentvärdet">decimalformen av det nya procentvärdet</option>
+                <option value="procentsatsen i procentform">procentsatsen i procentform</option>
+              </select>.
+            </div>
+            <div class="pt-1 flex justify-end">
+              <button id="snabbkollBtn" type="button" class="py-2.5 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm sm:text-base shadow-sm cursor-pointer">
+                Kontrollera
+              </button>
+            </div>
+          </div>
+        `;
+        document.getElementById('snabbkollBtn').addEventListener('click', handleSnabbkollSubmit);
+      }
+
+      function handleSnabbkollSubmit() {
+        if (state.locked || state.answered) return;
+        const answers = [
+          '100 %',
+          'adderar',
+          '100 %',
+          'subtraherar',
+          'a',
+          'decimalformen av det nya procentvärdet'
+        ];
+        const selects = Array.from(snabbkollArea.querySelectorAll('select'));
+        let wrongCount = 0;
+
+        selects.forEach((sel, i) => {
+          sel.classList.remove(
+            'border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950/60', 'text-emerald-800', 'dark:text-emerald-200',
+            'border-rose-500', 'bg-rose-50', 'dark:bg-rose-950/60', 'text-rose-800', 'dark:text-rose-200',
+            'border-indigo-300', 'dark:border-indigo-700'
+          );
+          if (sel.value === answers[i]) {
+            sel.classList.add('border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950/60', 'text-emerald-800', 'dark:text-emerald-200');
+          } else {
+            wrongCount += 1;
+            sel.classList.add('border-rose-500', 'bg-rose-50', 'dark:bg-rose-950/60', 'text-rose-800', 'dark:text-rose-200');
+          }
+        });
+
+        if (wrongCount === 0) {
+          selects.forEach((s) => (s.disabled = true));
+          document.getElementById('snabbkollBtn').disabled = true;
+          document.getElementById('snabbkollBtn').classList.add('opacity-50', 'cursor-not-allowed');
+          applyCorrect('Alla 6 rutor är rätt! Nu kan du gå vidare till FF · Guidat.');
+        } else {
+          const msg = wrongCount === 1
+            ? '1 ruta behöver ändras (markerad i rött).'
+            : `${wrongCount} rutor behöver ändras (markerade i rött).`;
+          applyWrong(msg);
+        }
+      }
+
+      /* =====================================================================
+         PHASE 1: FF · G (3 steps with combined Step 3 comma-shifter + a input)
+         ===================================================================== */
+      function renderGuidedFF() {
+        const q = state.currentQ;
+
+        if (state.ffGuidedMode === 'direct') {
+          promptContainer.innerHTML = 'Bestäm förändringsfaktorn (<em>a</em>).';
+          guidedStepsMount.innerHTML = `
+            <div class="w-full p-4 rounded-xl border-2 border-indigo-500 bg-slate-50 dark:bg-slate-800/80 shadow-sm flex items-center justify-between gap-3 animate-fade-slide">
+              <div class="font-bold text-lg text-slate-900 dark:text-white whitespace-nowrap">
+                ${q.label} med ${q.pctStr} %
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-sm font-bold text-slate-500 dark:text-slate-400"><em>a</em> =</span>
+                <input id="ffDirectInput" type="text" inputmode="decimal" autocomplete="off" spellcheck="false"
+                  class="w-24 py-2 px-3 rounded-lg text-lg font-bold bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-600 focus:outline-none focus:border-indigo-500 select-text" />
+                <button id="ffDirectBtn" type="button" class="py-2 px-4 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm cursor-pointer">
+                  Svara
+                </button>
+              </div>
+            </div>
+          `;
+          const inp = document.getElementById('ffDirectInput');
+          document.getElementById('ffDirectBtn').addEventListener('click', handleFFDirectSubmit);
+          inp.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); if (!state.answered) handleFFDirectSubmit(); }
+          });
+          if (!state.locked) setTimeout(() => inp.focus(), 20);
+          return;
+        }
+
+        const s = state.guidedStep;
+        const v = state.guidedValues;
+        const rowBase = 'w-full p-3 rounded-xl border flex items-center justify-between gap-3 transition-all';
+        const doneCls = 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-100';
+        const activeCls = 'bg-slate-50 dark:bg-slate-800/70 border-indigo-400 dark:border-indigo-500 shadow-sm';
+        const waitCls = 'bg-slate-50/50 dark:bg-slate-900/50 border-slate-200 dark:border-slate-800 opacity-45';
+
+        if (s === 1) promptContainer.innerHTML = 'Steg 1: Är det en ökning eller en minskning?';
+        else if (s === 2) promptContainer.innerHTML = 'Steg 2: Vad blir den nya procentsatsen?';
+        else promptContainer.innerHTML = 'Steg 3: Flytta kommat 2 steg åt vänster och skriv förändringsfaktorn';
+
+        let step1Html = '';
+        if (s > 1) {
+          step1Html = `
+            <div class="${rowBase} ${doneCls}">
+              <div class="flex items-start gap-2.5">
+                <span class="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">1</span>
+                <div class="flex flex-col">
+                  <span class="text-xs font-semibold text-emerald-700 dark:text-emerald-300">Steg 1: Är det en ökning eller en minskning?</span>
+                  <span class="font-bold">${q.label} (${q.dir === 'inc' ? '100 + p' : '100 − p'})</span>
+                </div>
+              </div>
+              <span class="text-emerald-600 dark:text-emerald-400 font-bold text-sm">✓</span>
+            </div>
+          `;
+        } else {
+          step1Html = `
+            <div class="grid grid-cols-2 gap-3">
+              <button id="btnDirInc" type="button" class="py-3 px-3 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 hover:border-indigo-400 text-center transition-all cursor-pointer">
+                <div class="font-bold text-base text-slate-900 dark:text-white">Ökning</div>
+                <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">100 + p</div>
+              </button>
+              <button id="btnDirDec" type="button" class="py-3 px-3 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 hover:border-indigo-400 text-center transition-all cursor-pointer">
+                <div class="font-bold text-base text-slate-900 dark:text-white">Minskning</div>
+                <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">100 − p</div>
+              </button>
+            </div>
+          `;
+        }
+
+        let step2Html = '';
+        if (s > 2) {
+          step2Html = `
+            <div class="${rowBase} ${doneCls}">
+              <div class="flex items-start gap-2.5">
+                <span class="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">2</span>
+                <div class="flex flex-col">
+                  <span class="text-xs font-semibold text-emerald-700 dark:text-emerald-300">Steg 2: Vad blir den nya procentsatsen?</span>
+                  <span class="text-lg font-bold">${v.totalPct} %</span>
+                </div>
+              </div>
+              <span class="text-emerald-600 dark:text-emerald-400 font-bold text-sm">✓</span>
+            </div>
+          `;
+        } else if (s === 2) {
+          const helperBtnHtml = isDecimalDecrease(q)
+            ? `<button id="toggleHelperBtn" type="button" class="text-xs font-semibold text-amber-700 dark:text-amber-300 hover:underline text-left cursor-pointer mt-1 ml-1">
+                 ${state.showColHelper ? 'Dölj uppställning' : 'Behöver du hjälp med uppställningen?'}
+               </button>`
+            : '';
+          step2Html = `
+            <div class="flex flex-col">
+              <div class="p-3.5 rounded-xl border ${activeCls} animate-fade-slide flex flex-col gap-2">
+                <div class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Steg 2 · Ny procentsats
+                </div>
+                <div class="flex items-center gap-2.5">
+                  <input id="gStep2Input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="${v.totalPct}"
+                    class="w-24 py-2 px-3 rounded-lg text-lg font-bold bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-600 focus:outline-none focus:border-indigo-500 select-text" />
+                  <span class="text-lg font-bold text-slate-600 dark:text-slate-300">%</span>
+                  <button id="gStep2Btn" type="button" class="ml-auto py-2 px-5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm cursor-pointer shrink-0">
+                    Kontrollera
+                  </button>
+                </div>
+              </div>
+              ${helperBtnHtml}
+            </div>
+          `;
+        } else {
+          step2Html = `
+            <div class="${rowBase} ${waitCls}">
+              <div class="flex items-center gap-2.5">
+                <span class="w-6 h-6 rounded-full bg-slate-300 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold flex items-center justify-center shrink-0">2</span>
+                <span class="text-sm font-semibold text-slate-500 dark:text-slate-400">Ny procentsats</span>
+              </div>
+            </div>
+          `;
+        }
+
+        let step3Html = '';
+        if (s > 3) {
+          step3Html = `
+            <div class="${rowBase} ${doneCls}">
+              <div class="flex items-start gap-2.5">
+                <span class="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">3</span>
+                <div class="flex flex-col">
+                  <span class="text-xs font-semibold text-emerald-700 dark:text-emerald-300">Steg 3: Flytta kommat 2 steg åt vänster och skriv förändringsfaktorn</span>
+                  <span class="text-lg font-bold"><em>a</em> = ${v.a}</span>
+                </div>
+              </div>
+              <span class="text-emerald-600 dark:text-emerald-400 font-bold text-sm">✓</span>
+            </div>
+          `;
+        } else if (s === 3) {
+          const shifts = state.guidedCommaShifts;
+          const canShift = shifts < 2;
+          step3Html = `
+            <div class="p-4 rounded-xl border ${activeCls} animate-fade-slide flex flex-col gap-3">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Steg 3 · Flytta kommat 2 steg åt vänster &amp; skriv <em>a</em>
+              </div>
+              <div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3 flex-wrap">
+                <div class="flex items-center gap-1.5">
+                  ${renderCommaShiftTilesLeft(q.totalPctStr, shifts)}
+                </div>
+                <button id="shiftLeftBtn" type="button" ${canShift ? '' : 'disabled'}
+                  class="py-2 px-3.5 rounded-lg text-sm font-semibold transition-all ${
+                    canShift
+                      ? 'bg-slate-100 hover:bg-amber-100 dark:bg-slate-800 dark:hover:bg-amber-900/40 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600 cursor-pointer'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-400 border border-slate-200 dark:border-slate-700 cursor-not-allowed'
+                  }">
+                  ← Flytta (${shifts}/2)
+                </button>
+              </div>
+              <div class="flex items-center gap-2.5">
+                <span class="text-lg font-bold text-slate-700 dark:text-slate-200"><em>a</em> =</span>
+                <input id="gStep3Input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="${v.a}"
+                  class="w-24 py-2 px-3 rounded-lg text-lg font-bold bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-600 focus:outline-none focus:border-indigo-500 select-text" />
+                <button id="gStep3Btn" type="button" class="py-2 px-5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm cursor-pointer shrink-0">
+                  Kontrollera
+                </button>
+              </div>
+            </div>
+          `;
+        } else {
+          step3Html = `
+            <div class="${rowBase} ${waitCls}">
+              <div class="flex items-center gap-2.5">
+                <span class="w-6 h-6 rounded-full bg-slate-300 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold flex items-center justify-center shrink-0">3</span>
+                <span class="text-sm font-semibold text-slate-500 dark:text-slate-400">Flytta kommat &amp; skriv <em>a</em></span>
+              </div>
+            </div>
+          `;
+        }
+
+        guidedStepsMount.innerHTML = step1Html + step2Html + step3Html;
+
+        if (s === 1) {
+          document.getElementById('btnDirInc').addEventListener('click', () => handleGuidedStep1('inc'));
+          document.getElementById('btnDirDec').addEventListener('click', () => handleGuidedStep1('dec'));
+        } else if (s === 2) {
+          const inp = document.getElementById('gStep2Input');
+          document.getElementById('gStep2Btn').addEventListener('click', handleGuidedStep2);
+          inp.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); if (!state.answered) handleGuidedStep2(); }
+          });
+          const helperBtn = document.getElementById('toggleHelperBtn');
+          if (helperBtn) {
+            helperBtn.addEventListener('click', () => {
+              state.showColHelper = !state.showColHelper;
+              if (state.showColHelper) state.colState = freshColState();
+              updateLeftVisual();
+              renderGuidedFF();
+            });
+          }
+          if (!state.locked) setTimeout(() => inp.focus(), 20);
+        } else if (s === 3) {
+          const shiftBtn = document.getElementById('shiftLeftBtn');
+          if (shiftBtn) {
+            shiftBtn.addEventListener('click', () => {
+              if (state.guidedCommaShifts < 2) {
+                state.guidedCommaShifts += 1;
+                const currentInp = document.getElementById('gStep3Input');
+                if (currentInp) state.guidedValues.a = currentInp.value;
+                renderGuidedFF();
+              }
+            });
+          }
+          const inp = document.getElementById('gStep3Input');
+          document.getElementById('gStep3Btn').addEventListener('click', handleGuidedStep3Combined);
+          inp.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); if (!state.answered) handleGuidedStep3Combined(); }
+          });
+          if (!state.locked && state.guidedCommaShifts === 2) setTimeout(() => inp.focus(), 20);
+        }
+      }
+
+      function handleFFDirectSubmit() {
+        if (state.locked || state.answered) return;
+        const inp = document.getElementById('ffDirectInput');
+        if (!inp) return;
+        const q = state.currentQ;
+        const val = parseUserNumber(inp.value);
+        if (Number.isNaN(val)) { inp.focus(); return; }
+
+        if (Math.abs(val - q.aVal) < 0.0005) {
+          applyCorrect(`${q.label} med ${q.pctStr} % ger a = ${q.aStr}.`);
+        } else {
+          state.itemAttempts += 1;
+          if (state.phase === 1 && state.itemAttempts >= 2) {
+            state.ffGuidedMode = 'step';
+            updateModeToggleUI();
+            if (isDecimalDecrease(q)) {
+              state.showColHelper = true;
+              state.colState = freshColState();
+            }
+            updateLeftVisual();
+            renderGuidedFF();
+            applyWrong('Vi byter till stegvis läge för denna uppgift.');
+          } else {
+            applyWrong(`${q.label} ${q.pctStr} % → använd 100 ${q.sign} ${q.pctStr}.`);
+          }
+        }
+      }
+
+      function handleGuidedStep1(choice) {
+        if (state.locked || state.answered) return;
+        const q = state.currentQ;
+        if (choice === q.dir) {
+          state.wrongStreak = 0;
+          state.itemAttempts = 0;
+          localStorage.setItem(STREAK_KEY, '0');
+          state.guidedDirChoice = choice;
+          state.guidedStep = 2;
+          if (q.isWarmupUppstallning) {
+            state.showColHelper = true;
+            state.colState = freshColState();
+            updateLeftVisual();
+          }
+          feedbackBox.classList.add('hidden');
+          renderGuidedFF();
+        } else {
+          applyWrong(`Titta noga på ordet i uppgiften: "${q.label}".`);
+        }
+      }
+
+      function handleGuidedStep2() {
+        if (state.locked || state.answered) return;
+        const inp = document.getElementById('gStep2Input');
+        if (!inp) return;
+        const q = state.currentQ;
+        const val = parseUserNumber(inp.value);
+        if (Number.isNaN(val)) { inp.focus(); return; }
+
+        if (Math.abs(val - q.totalPct) < 0.001) {
+          state.wrongStreak = 0;
+          state.itemAttempts = 0;
+          localStorage.setItem(STREAK_KEY, '0');
+          state.guidedValues.totalPct = q.totalPctStr;
+          state.guidedCommaShifts = 0;
+          state.guidedStep = 3;
+          feedbackBox.classList.add('hidden');
+          renderGuidedFF();
+        } else {
+          state.guidedValues.totalPct = inp.value;
+          state.itemAttempts += 1;
+          if (state.itemAttempts >= 2 && isDecimalDecrease(q)) {
+            state.showColHelper = true;
+            state.colState = freshColState();
+            updateLeftVisual();
+            renderGuidedFF();
+          }
+          applyWrong(`Räkna ut 100 % ${q.sign} ${q.pctStr} %.`);
+        }
+      }
+
+      function handleGuidedStep3Combined() {
+        if (state.locked || state.answered) return;
+        const q = state.currentQ;
+        const inp = document.getElementById('gStep3Input');
+        if (!inp) return;
+
+        if (state.guidedCommaShifts < 2) {
+          state.guidedValues.a = inp.value;
+          showFeedback(false, 'Klicka på "← Flytta" så kommat flyttas 2 steg åt vänster.');
+          return;
+        }
+
+        const val = parseUserNumber(inp.value);
+        if (Number.isNaN(val)) { inp.focus(); return; }
+
+        if (Math.abs(val - q.aVal) < 0.0005) {
+          state.guidedValues.a = q.aStr;
+          state.guidedStep = 4;
+          renderGuidedFF();
+          applyCorrect(`${q.label} med ${q.pctStr} % ger a = ${q.aStr}.`);
+        } else {
+          state.guidedValues.a = inp.value;
+          applyWrong('Titta på var kommatecknet hamnade när du flyttade det två steg åt vänster.');
+        }
+      }
+
+      /* =====================================================================
+         SAMMANFATTNING RENDERERS (Phases 2 & 5)
+         ===================================================================== */
+      function renderParsons(q) {
+        if (!q._shuffled) {
+          q._shuffled = shuffle(q.steps);
+        }
+        const cardsHtml = q._shuffled.map((st) => {
+          const pickedIdx = state.parsonsPicked.indexOf(st.id);
+          const isPicked = pickedIdx !== -1;
+          return `
+            <button type="button" data-pid="${st.id}" ${isPicked ? 'disabled' : ''} class="w-full p-3.5 rounded-xl border-2 text-left transition-all flex items-center gap-3 ${
+              isPicked
+                ? 'border-slate-200 dark:border-slate-700 bg-slate-100/70 dark:bg-slate-800/40 text-slate-400 dark:text-slate-500 cursor-default'
+                : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 hover:border-indigo-400 text-slate-900 dark:text-white cursor-pointer'
+            }">
+              <span class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
+                isPicked ? 'bg-indigo-600 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
+              }">${isPicked ? pickedIdx + 1 : '+'}</span>
+              <span class="font-medium text-sm sm:text-base">${st.text}</span>
+            </button>
+          `;
+        }).join('');
+
+        parsonsArea.innerHTML = `
+          <div class="flex flex-col gap-2">${cardsHtml}</div>
+          <div class="flex items-center justify-between pt-1">
+            <button id="parsonsResetBtn" type="button" class="text-xs font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer">
+              Återställ ordning
+            </button>
+            <button id="parsonsSubmitBtn" type="button" class="py-2.5 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm sm:text-base shadow-sm cursor-pointer">
+              Kontrollera
+            </button>
+          </div>
+        `;
+
+        parsonsArea.querySelectorAll('[data-pid]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (state.locked || state.answered) return;
+            const id = btn.dataset.pid;
+            if (!state.parsonsPicked.includes(id)) {
+              state.parsonsPicked.push(id);
+              updateLeftVisual();
+              renderParsons(q);
+            }
+          });
+        });
+        document.getElementById('parsonsResetBtn').addEventListener('click', () => {
+          if (state.locked || state.answered) return;
+          state.parsonsPicked = [];
+          updateLeftVisual();
+          renderParsons(q);
+        });
+        document.getElementById('parsonsSubmitBtn').addEventListener('click', () => {
+          if (state.locked || state.answered) return;
+          if (state.parsonsPicked.length < q.correctOrder.length) {
+            showFeedback(false, 'Klicka på alla tre stegen i ordning först.');
+            return;
+          }
+          const ok = q.correctOrder.every((id, i) => state.parsonsPicked[i] === id);
+          if (ok) {
+            applyCorrect(q.explanation);
+          } else {
+            state.parsonsPicked = [];
+            updateLeftVisual();
+            renderParsons(q);
+            applyWrong('Inte riktigt rätt ordning. Tänk på vad du gör först.');
+          }
+        });
+      }
+
+      function renderMultiSelect(q) {
+        const tilesHtml = q.tiles.map((t, i) => {
+          const picked = state.multiPicked.includes(i);
+          return `
+            <button type="button" data-mt="${i}" class="py-3 px-4 rounded-xl border-2 font-bold text-lg transition-all cursor-pointer ${
+              picked
+                ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-200'
+                : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 hover:border-indigo-300 text-slate-900 dark:text-white'
+            }">${t.label}</button>
+          `;
+        }).join('');
+
+        multiSelectArea.innerHTML = `
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">${tilesHtml}</div>
+          <div class="flex justify-end pt-1">
+            <button id="multiSubmitBtn" type="button" class="py-2.5 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm sm:text-base shadow-sm cursor-pointer">
+              Kontrollera
+            </button>
+          </div>
+        `;
+
+        multiSelectArea.querySelectorAll('[data-mt]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (state.locked || state.answered) return;
+            const idx = parseInt(btn.dataset.mt, 10);
+            if (state.multiPicked.includes(idx)) {
+              state.multiPicked = state.multiPicked.filter((x) => x !== idx);
+            } else {
+              state.multiPicked.push(idx);
+            }
+            renderMultiSelect(q);
+          });
+        });
+
+        document.getElementById('multiSubmitBtn').addEventListener('click', () => {
+          if (state.locked || state.answered) return;
+          let errors = 0;
+          const btns = Array.from(multiSelectArea.querySelectorAll('[data-mt]'));
+          btns.forEach((btn, i) => {
+            const t = q.tiles[i];
+            const picked = state.multiPicked.includes(i);
+            btn.classList.remove('border-emerald-500', 'bg-emerald-50', 'border-rose-500', 'bg-rose-50');
+            if (picked && t.isCorrect) {
+              btn.classList.add('border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950/60');
+            } else if (picked && !t.isCorrect) {
+              errors += 1;
+              btn.classList.add('border-rose-500', 'bg-rose-50', 'dark:bg-rose-950/60');
+            } else if (!picked && t.isCorrect) {
+              errors += 1;
+            }
+          });
+
+          if (errors === 0) {
+            btns.forEach((b) => (b.disabled = true));
+            document.getElementById('multiSubmitBtn').disabled = true;
+            document.getElementById('multiSubmitBtn').classList.add('opacity-50', 'cursor-not-allowed');
+            applyCorrect(q.explanation);
+          } else {
+            applyWrong(`${errors} val behöver ändras. ${q.wrongHint || ''}`);
+          }
+        });
+      }
+
+      /* =====================================================================
+         PHASE 3 (FF · D), PHASE 6 (Tolka · D), PHASE 7 (Blandat)
+         3-at-a-time stacked rows
+         ===================================================================== */
+      function renderDirektBatch() {
+        const rows = state.batchItems.map((item, idx) => {
+          const isDone = idx < state.batchIndex;
+          const isActive = idx === state.batchIndex && !state.answered;
+
+          if (isDone) {
+            const rightAns = item.kind === 'tolka'
+              ? `${item.label} ${item.pctStr} %`
+              : `<em>a</em> = ${item.aStr}`;
+            const leftLbl = item.kind === 'tolka'
+              ? `<em>a</em> = ${item.aStr}`
+              : `${item.label} med ${item.pctStr} %`;
+            return `
+              <div class="w-full p-3.5 rounded-xl border bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <span class="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-bold flex items-center justify-center">✓</span>
+                  <span class="font-bold text-slate-800 dark:text-slate-100 whitespace-nowrap">${leftLbl}</span>
+                </div>
+                <span class="font-extrabold text-emerald-700 dark:text-emerald-300 text-base whitespace-nowrap">${rightAns}</span>
+              </div>
+            `;
+          }
+
+          if (isActive) {
+            if (item.kind === 'tolka') {
+              const incCls = state.batchTolkaDir === 'inc'
+                ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-200'
+                : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-indigo-300';
+              const decCls = state.batchTolkaDir === 'dec'
+                ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-200'
+                : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-indigo-300';
+
+              return `
+                <div class="w-full p-3.5 rounded-xl border-2 border-indigo-500 bg-slate-50 dark:bg-slate-800/80 shadow-sm flex flex-col gap-2.5 animate-fade-slide">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-bold text-lg text-slate-900 dark:text-white whitespace-nowrap"><em>a</em> = ${item.aStr}</span>
+                    <div class="grid grid-cols-2 gap-1.5">
+                      <button id="bTolkaInc" type="button" class="px-3 py-1.5 rounded-lg border-2 text-xs font-bold transition-all cursor-pointer ${incCls}">Ökning</button>
+                      <button id="bTolkaDec" type="button" class="px-3 py-1.5 rounded-lg border-2 text-xs font-bold transition-all cursor-pointer ${decCls}">Minskning</button>
+                    </div>
+                  </div>
+                  <div class="flex items-center justify-end gap-2">
+                    <input id="batchActiveInput" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="${state.batchTolkaVal}"
+                      class="w-24 py-1.5 px-3 rounded-lg text-lg font-bold bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-600 focus:outline-none focus:border-indigo-500 select-text" />
+                    <span class="text-base font-bold text-slate-600 dark:text-slate-300">%</span>
+                    <button id="batchActiveBtn" type="button" class="py-1.5 px-4 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm cursor-pointer">
+                      Svara
+                    </button>
+                  </div>
+                </div>
+              `;
+            }
+
+            const helperBtnHtml = isDecimalDecrease(item)
+              ? `<button id="batchHelperBtn" type="button" class="text-xs font-semibold text-amber-700 dark:text-amber-300 hover:underline text-left cursor-pointer mt-0.5 ml-1">
+                   ${state.showColHelper ? 'Dölj uppställning' : 'Behöver du hjälp med uppställningen?'}
+                 </button>`
+              : '';
+            return `
+              <div class="flex flex-col">
+                <div class="w-full p-3.5 rounded-xl border-2 border-indigo-500 bg-slate-50 dark:bg-slate-800/80 shadow-sm flex items-center justify-between gap-3 animate-fade-slide">
+                  <div class="font-bold text-lg text-slate-900 dark:text-white whitespace-nowrap">${item.label} med ${item.pctStr} %</div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <span class="text-sm font-bold text-slate-500 dark:text-slate-400"><em>a</em> =</span>
+                    <input id="batchActiveInput" type="text" inputmode="decimal" autocomplete="off" spellcheck="false"
+                      class="w-24 py-1.5 px-3 rounded-lg text-lg font-bold bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-600 focus:outline-none focus:border-indigo-500 select-text" />
+                    <button id="batchActiveBtn" type="button" class="py-1.5 px-4 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm cursor-pointer">
+                      Svara
+                    </button>
+                  </div>
+                </div>
+                ${helperBtnHtml}
+              </div>
+            `;
+          }
+
+          const waitLbl = item.kind === 'tolka'
+            ? `<em>a</em> = ${item.aStr}`
+            : `${item.label} med ${item.pctStr} %`;
+          return `
+            <div class="w-full p-3.5 rounded-xl border bg-slate-50/50 dark:bg-slate-900/50 border-slate-200 dark:border-slate-800 opacity-50 flex items-center justify-between">
+              <span class="font-semibold text-slate-600 dark:text-slate-400 whitespace-nowrap">${waitLbl}</span>
+              <span class="text-xs font-semibold text-slate-400">Väntar…</span>
+            </div>
+          `;
+        });
+
+        direktBatchMount.innerHTML = rows.join('');
+
+        const bInc = document.getElementById('bTolkaInc');
+        const bDec = document.getElementById('bTolkaDec');
+        if (bInc) {
+          bInc.addEventListener('click', () => {
+            const inp = document.getElementById('batchActiveInput');
+            if (inp) state.batchTolkaVal = inp.value;
+            state.batchTolkaDir = 'inc';
+            renderDirektBatch();
+          });
+        }
+        if (bDec) {
+          bDec.addEventListener('click', () => {
+            const inp = document.getElementById('batchActiveInput');
+            if (inp) state.batchTolkaVal = inp.value;
+            state.batchTolkaDir = 'dec';
+            renderDirektBatch();
+          });
+        }
+
+        const helperBtn = document.getElementById('batchHelperBtn');
+        if (helperBtn) {
+          helperBtn.addEventListener('click', () => {
+            state.showColHelper = !state.showColHelper;
+            if (state.showColHelper) state.colState = freshColState();
+            updateLeftVisual();
+            renderDirektBatch();
+          });
+        }
+
+        const activeInp = document.getElementById('batchActiveInput');
+        const activeBtn = document.getElementById('batchActiveBtn');
+        if (activeInp && activeBtn) {
+          activeBtn.addEventListener('click', handleBatchSubmit);
+          activeInp.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); if (!state.answered) handleBatchSubmit(); }
+          });
+          if (!state.locked) setTimeout(() => activeInp.focus(), 20);
+        }
+      }
+
+      function handleBatchSubmit() {
+        if (state.locked || state.answered) return;
+        const inp = document.getElementById('batchActiveInput');
+        if (!inp) return;
+        const item = state.batchItems[state.batchIndex];
+
+        if (item.kind === 'tolka') {
+          if (!state.batchTolkaDir) {
+            state.batchTolkaVal = inp.value;
+            showFeedback(false, 'Välj först Ökning eller Minskning.');
+            return;
+          }
+          const val = parseUserNumber(inp.value);
+          if (Number.isNaN(val)) { inp.focus(); return; }
+          if (state.batchTolkaDir === item.dir && Math.abs(val - item.pct) < 0.001) {
+            state.wrongStreak = 0;
+            state.itemAttempts = 0;
+            state.batchTolkaDir = null;
+            state.batchTolkaVal = '';
+            localStorage.setItem(STREAK_KEY, '0');
+            state.scores[state.phase] += 1;
+            state.batchIndex += 1;
+            checkPhaseMastery();
+            saveProgress();
+            updateHeaderAndProgress();
+            updateLeftVisual();
+            if (state.batchIndex >= state.batchItems.length) {
+              state.answered = true;
+              renderDirektBatch();
+              showFeedback(true, 'Alla 3 rätt i omgången!');
+              showPostAnswerButtons();
+            } else {
+              feedbackBox.classList.add('hidden');
+              renderDirektBatch();
+            }
+          } else {
+            state.batchTolkaVal = inp.value;
+            applyWrong('Kontrollera om a är större eller mindre än 1, och räkna skillnaden mot 100 %.');
+          }
+          return;
+        }
+
+        const val = parseUserNumber(inp.value);
+        if (Number.isNaN(val)) { inp.focus(); return; }
+
+        if (Math.abs(val - item.aVal) < 0.0005) {
+          state.wrongStreak = 0;
+          state.itemAttempts = 0;
+          state.showColHelper = false;
+          state.colState = freshColState();
+          localStorage.setItem(STREAK_KEY, '0');
+          state.scores[state.phase] += 1;
+          state.batchIndex += 1;
+          checkPhaseMastery();
+          saveProgress();
+          updateHeaderAndProgress();
+          updateLeftVisual();
+
+          if (state.batchIndex >= state.batchItems.length) {
+            state.answered = true;
+            renderDirektBatch();
+            showFeedback(true, 'Alla 3 rätt i omgången!');
+            showPostAnswerButtons();
+          } else {
+            feedbackBox.classList.add('hidden');
+            renderDirektBatch();
+          }
+        } else {
+          state.itemAttempts += 1;
+          if (state.itemAttempts >= 2 && isDecimalDecrease(item)) {
+            state.showColHelper = true;
+            state.colState = freshColState();
+            updateLeftVisual();
+            renderDirektBatch();
+          }
+          applyWrong(`${item.label} ${item.pctStr} % → använd 100 % ${item.sign} ${item.pctStr} %.`);
+        }
+      }
+
+      /* =====================================================================
+         PHASE 4: TOLKA FF (Guidat w/ Stegvis/Direkt toggle)
+         ===================================================================== */
+      function renderTolkaUI(isGuided) {
+        const q = state.currentQ;
+        const useDirect = !isGuided || state.tolkaGuidedMode === 'direct';
+
+        if (useDirect) {
+          promptContainer.innerHTML = 'Tolka förändringsfaktorn (<em>a</em>).';
+          const isSelectedInc = state.tolkaDirChoice === 'inc';
+          const isSelectedDec = state.tolkaDirChoice === 'dec';
+          const incCls = state.answered
+            ? (q.dir === 'inc' ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40 text-slate-400')
+            : (isSelectedInc ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-200 shadow-sm' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-slate-700 dark:text-slate-200 hover:border-indigo-300');
+          const decCls = state.answered
+            ? (q.dir === 'dec' ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40 text-slate-400')
+            : (isSelectedDec ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-200 shadow-sm' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-slate-700 dark:text-slate-200 hover:border-indigo-300');
+
+          tolkaMount.innerHTML = `
+            <div class="grid grid-cols-2 gap-3">
+              <button id="tDirInc" type="button" ${state.answered ? 'disabled' : ''} class="py-2.5 px-3 rounded-xl border-2 text-center font-bold transition-all ${state.answered ? 'cursor-default' : 'cursor-pointer'} ${incCls}">Ökning</button>
+              <button id="tDirDec" type="button" ${state.answered ? 'disabled' : ''} class="py-2.5 px-3 rounded-xl border-2 text-center font-bold transition-all ${state.answered ? 'cursor-default' : 'cursor-pointer'} ${decCls}">Minskning</button>
+            </div>
+            <div class="w-full p-3.5 rounded-xl border-2 border-indigo-400 bg-slate-50 dark:bg-slate-800/70 flex items-center justify-between gap-3">
+              <span class="font-semibold text-slate-700 dark:text-slate-200">Hur många procent?</span>
+              <div class="flex items-center gap-2">
+                <input id="tolkaDirectPct" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="${state.tolkaValues.diffVal}" ${state.answered ? 'disabled' : ''}
+                  class="w-24 py-1.5 px-3 rounded-lg text-lg font-bold bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-600 focus:outline-none focus:border-indigo-500 select-text" />
+                <span class="text-base font-bold text-slate-600 dark:text-slate-300">%</span>
+                <button id="tolkaDirectBtn" type="button" ${state.answered ? 'disabled' : ''} class="py-1.5 px-4 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm ${state.answered ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}">
+                  Svara
+                </button>
+              </div>
+            </div>
+          `;
+          if (!state.answered) {
+            document.getElementById('tDirInc').addEventListener('click', () => {
+              if (state.locked) return;
+              const inp = document.getElementById('tolkaDirectPct');
+              if (inp) state.tolkaValues.diffVal = inp.value;
+              state.tolkaDirChoice = 'inc';
+              renderTolkaUI(isGuided);
+            });
+            document.getElementById('tDirDec').addEventListener('click', () => {
+              if (state.locked) return;
+              const inp = document.getElementById('tolkaDirectPct');
+              if (inp) state.tolkaValues.diffVal = inp.value;
+              state.tolkaDirChoice = 'dec';
+              renderTolkaUI(isGuided);
+            });
+            const inp = document.getElementById('tolkaDirectPct');
+            document.getElementById('tolkaDirectBtn').addEventListener('click', () => handleTolkaDirectSubmit(isGuided));
+            inp.addEventListener('keydown', (e) => {
+              if (e.key === 'Enter') { e.preventDefault(); if (!state.answered) handleTolkaDirectSubmit(isGuided); }
+            });
+            if (!state.locked) setTimeout(() => inp.focus(), 20);
+          }
+          return;
+        }
+
+        const s = state.tolkaStep;
+        const rowBase = 'w-full p-3 rounded-xl border flex items-center justify-between gap-3 transition-all';
+        const doneCls = 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-100';
+        const activeCls = 'bg-slate-50 dark:bg-slate-800/70 border-indigo-400 dark:border-indigo-500 shadow-sm';
+        const waitCls = 'bg-slate-50/50 dark:bg-slate-900/50 border-slate-200 dark:border-slate-800 opacity-45';
+
+        if (s === 1) promptContainer.innerHTML = 'Steg 1: Är det en ökning eller en minskning?';
+        else if (s === 2) promptContainer.innerHTML = 'Steg 2: Flytta kommat 2 steg åt höger och skriv procentformen.';
+        else promptContainer.innerHTML = 'Steg 3: Hur stor är skillnaden från 100 %?';
+
+        const s1 = s > 1
+          ? `<div class="${rowBase} ${doneCls}"><div class="flex items-start gap-2.5"><span class="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">1</span><div class="flex flex-col"><span class="text-xs font-semibold text-emerald-700 dark:text-emerald-300">Steg 1: Är det en ökning eller en minskning?</span><span class="font-bold">${q.label}</span></div></div><span class="text-emerald-600 font-bold text-sm">✓</span></div>`
+          : `<div class="grid grid-cols-2 gap-3">
+               <button id="tStep1Inc" type="button" class="py-3 px-3 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 hover:border-indigo-400 font-bold text-slate-900 dark:text-white cursor-pointer">Ökning<div class="text-xs font-normal text-slate-500">a &gt; 1</div></button>
+               <button id="tStep1Dec" type="button" class="py-3 px-3 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 hover:border-indigo-400 font-bold text-slate-900 dark:text-white cursor-pointer">Minskning<div class="text-xs font-normal text-slate-500">a &lt; 1</div></button>
+             </div>`;
+
+        const shiftsR = state.tolkaCommaShifts;
+        const canShiftR = shiftsR < 2;
+        const s2 = s > 2
+          ? `<div class="${rowBase} ${doneCls}"><div class="flex items-start gap-2.5"><span class="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">2</span><div class="flex flex-col"><span class="text-xs font-semibold text-emerald-700 dark:text-emerald-300">Steg 2: Flytta kommat 2 steg åt höger &amp; skriv procentformen</span><span class="font-bold">${q.totalPctStr} %</span></div></div><span class="text-emerald-600 font-bold text-sm">✓</span></div>`
+          : s === 2
+            ? `<div class="p-4 rounded-xl border ${activeCls} animate-fade-slide flex flex-col gap-3">
+                 <div class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                   Steg 2 · Flytta kommat 2 steg åt höger &amp; skriv procentformen
+                 </div>
+                 <div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3 flex-wrap">
+                   <div class="flex items-center gap-1.5">
+                     ${renderCommaShiftTilesRight(q.aStr, shiftsR)}
+                   </div>
+                   <button id="shiftRightBtn" type="button" ${canShiftR ? '' : 'disabled'}
+                     class="py-2 px-3.5 rounded-lg text-sm font-semibold transition-all ${
+                       canShiftR
+                         ? 'bg-slate-100 hover:bg-amber-100 dark:bg-slate-800 dark:hover:bg-amber-900/40 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600 cursor-pointer'
+                         : 'bg-slate-100 dark:bg-slate-800 text-slate-400 border border-slate-200 dark:border-slate-700 cursor-not-allowed'
+                     }">
+                     → Flytta (${shiftsR}/2)
+                   </button>
+                 </div>
+                 <div class="flex items-center gap-2.5">
+                   <input id="tStep2Input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="${state.tolkaValues.pctVal}"
+                     class="w-24 py-2 px-3 rounded-lg text-lg font-bold bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-600 focus:outline-none focus:border-indigo-500 select-text" />
+                   <span class="text-lg font-bold text-slate-600 dark:text-slate-300">%</span>
+                   <button id="tStep2Btn" type="button" class="ml-auto py-2 px-5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm cursor-pointer">Kontrollera</button>
+                 </div>
+               </div>`
+            : `<div class="${rowBase} ${waitCls}"><div class="flex items-center gap-2.5"><span class="w-6 h-6 rounded-full bg-slate-300 dark:bg-slate-700 text-xs font-bold flex items-center justify-center">2</span><span class="text-sm font-semibold text-slate-500">Procentform</span></div></div>`;
+
+        const s3 = s > 3
+          ? `<div class="${rowBase} ${doneCls}"><div class="flex items-start gap-2.5"><span class="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">3</span><div class="flex flex-col"><span class="text-xs font-semibold text-emerald-700 dark:text-emerald-300">Steg 3: Hur stor är skillnaden från 100 %?</span><span class="font-bold">${q.label} med ${q.pctStr} %</span></div></div><span class="text-emerald-600 font-bold text-sm">✓</span></div>`
+          : s === 3
+            ? `<div class="p-3.5 rounded-xl border ${activeCls} animate-fade-slide flex flex-col gap-2">
+                 <div class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                   Steg 3 · Hur stor är skillnaden från 100&nbsp;%?
+                 </div>
+                 <div class="flex items-center gap-2.5">
+                   <input id="tStep3Input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="${state.tolkaValues.diffVal}"
+                     class="w-24 py-2 px-3 rounded-lg text-lg font-bold bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-600 focus:outline-none focus:border-indigo-500 select-text" />
+                   <span class="text-lg font-bold text-slate-600 dark:text-slate-300">%</span>
+                   <button id="tStep3Btn" type="button" class="ml-auto py-2 px-5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm cursor-pointer">Kontrollera</button>
+                 </div>
+               </div>`
+            : `<div class="${rowBase} ${waitCls}"><div class="flex items-center gap-2.5"><span class="w-6 h-6 rounded-full bg-slate-300 dark:bg-slate-700 text-xs font-bold flex items-center justify-center">3</span><span class="text-sm font-semibold text-slate-500">Skillnad från 100 %</span></div></div>`;
+
+        tolkaMount.innerHTML = s1 + s2 + s3;
+
+        if (s === 1) {
+          document.getElementById('tStep1Inc').addEventListener('click', () => handleTolkaStep1('inc'));
+          document.getElementById('tStep1Dec').addEventListener('click', () => handleTolkaStep1('dec'));
+        } else if (s === 2) {
+          const shiftBtn = document.getElementById('shiftRightBtn');
+          if (shiftBtn) {
+            shiftBtn.addEventListener('click', () => {
+              if (state.tolkaCommaShifts < 2) {
+                state.tolkaCommaShifts += 1;
+                const currentInp = document.getElementById('tStep2Input');
+                if (currentInp) state.tolkaValues.pctVal = currentInp.value;
+                renderTolkaUI(true);
+              }
+            });
+          }
+          const inp = document.getElementById('tStep2Input');
+          document.getElementById('tStep2Btn').addEventListener('click', handleTolkaStep2);
+          inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); if (!state.answered) handleTolkaStep2(); } });
+          if (!state.locked && state.tolkaCommaShifts === 2) setTimeout(() => inp.focus(), 20);
+        } else if (s === 3) {
+          const inp = document.getElementById('tStep3Input');
+          document.getElementById('tStep3Btn').addEventListener('click', handleTolkaStep3);
+          inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); if (!state.answered) handleTolkaStep3(); } });
+          if (!state.locked) setTimeout(() => inp.focus(), 20);
+        }
+      }
+
+      function handleTolkaDirectSubmit(isGuided) {
+        if (state.locked || state.answered) return;
+        const q = state.currentQ;
+        const inp = document.getElementById('tolkaDirectPct');
+        if (!inp) return;
+        if (!state.tolkaDirChoice) {
+          showFeedback(false, 'Välj först Ökning eller Minskning.');
+          return;
+        }
+        const val = parseUserNumber(inp.value);
+        if (Number.isNaN(val)) { inp.focus(); return; }
+
+        if (state.tolkaDirChoice === q.dir && Math.abs(val - q.pct) < 0.001) {
+          state.tolkaValues.diffVal = q.pctStr;
+          applyCorrect(`a = ${q.aStr} motsvarar en ${q.label.toLowerCase()} med ${q.pctStr} %.`);
+          renderTolkaUI(isGuided);
+        } else {
+          state.tolkaValues.diffVal = inp.value;
+          state.itemAttempts += 1;
+          if (isGuided && state.itemAttempts >= 2) {
+            state.tolkaGuidedMode = 'step';
+            updateModeToggleUI();
+            renderTolkaUI(true);
+            applyWrong('Vi byter till stegvis läge för denna uppgift.');
+          } else {
+            applyWrong('Kontrollera om a är större eller mindre än 1, och räkna skillnaden mot 100 %.');
+          }
+        }
+      }
+
+      function handleTolkaStep1(choice) {
+        if (state.locked || state.answered) return;
+        const q = state.currentQ;
+        if (choice === q.dir) {
+          state.wrongStreak = 0;
+          localStorage.setItem(STREAK_KEY, '0');
+          state.tolkaDirChoice = choice;
+          state.tolkaCommaShifts = 0;
+          state.tolkaStep = 2;
+          feedbackBox.classList.add('hidden');
+          renderTolkaUI(true);
+        } else {
+          applyWrong(q.aVal > 1 ? 'a är större än 1.' : 'a är mindre än 1.');
+        }
+      }
+
+      function handleTolkaStep2() {
+        if (state.locked || state.answered) return;
+        const inp = document.getElementById('tStep2Input');
+        if (!inp) return;
+        if (state.tolkaCommaShifts < 2) {
+          state.tolkaValues.pctVal = inp.value;
+          showFeedback(false, 'Klicka på "→ Flytta" så kommat flyttas 2 steg åt höger.');
+          return;
+        }
+        const q = state.currentQ;
+        const val = parseUserNumber(inp.value);
+        if (Number.isNaN(val)) { inp.focus(); return; }
+        if (Math.abs(val - q.totalPct) < 0.001) {
+          state.wrongStreak = 0;
+          localStorage.setItem(STREAK_KEY, '0');
+          state.tolkaValues.pctVal = q.totalPctStr;
+          state.tolkaStep = 3;
+          feedbackBox.classList.add('hidden');
+          renderTolkaUI(true);
+        } else {
+          state.tolkaValues.pctVal = inp.value;
+          applyWrong('Titta på var kommatecknet hamnade när du flyttade det två steg åt höger.');
+        }
+      }
+
+      function handleTolkaStep3() {
+        if (state.locked || state.answered) return;
+        const inp = document.getElementById('tStep3Input');
+        if (!inp) return;
+        const q = state.currentQ;
+        const val = parseUserNumber(inp.value);
+        if (Number.isNaN(val)) { inp.focus(); return; }
+        if (Math.abs(val - q.pct) < 0.001) {
+          state.tolkaValues.diffVal = q.pctStr;
+          state.tolkaStep = 4;
+          renderTolkaUI(true);
+          applyCorrect(`a = ${q.aStr} motsvarar en ${q.label.toLowerCase()} med ${q.pctStr} %.`);
+        } else {
+          state.tolkaValues.diffVal = inp.value;
+          applyWrong('Räkna ut skillnaden mellan ' + q.totalPctStr + ' % och 100 %.');
+        }
+      }
+
+      /* =====================================================================
+         CLOZE & CHOICE HANDLERS (Sammanfattning)
+         ===================================================================== */
+      function handleClozeSubmit() {
+        if (state.locked || state.answered) return;
+        const q = state.currentQ;
+        if (!q || q.type !== 'cloze') return;
+        const selects = Array.from(clozeSentence.querySelectorAll('select'));
+        const answers = q.parts.filter((p) => typeof p !== 'string').map((p) => p.answer);
+        if (selects.some((s) => !s.value)) return;
+        if (selects.every((s, idx) => s.value === answers[idx])) {
+          selects.forEach((s) => (s.disabled = true));
+          clozeSubmitBtn.disabled = true;
+          clozeSubmitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+          applyCorrect(q.explanation);
+        } else {
+          applyWrong('Kontrollera dina val i meningen.');
+        }
+      }
+
+      function handleChoiceSubmit(choice, clickedBtn) {
+        if (state.locked || state.answered) return;
+        if (choice.ok) {
+          choiceArea.querySelectorAll('button').forEach((b) => (b.disabled = true));
+          clickedBtn.classList.add('border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950/60');
+          applyCorrect(state.currentQ.explanation);
+        } else {
+          clickedBtn.classList.add('border-rose-500', 'bg-rose-50', 'dark:bg-rose-950/60');
+          applyWrong('Inte riktigt rätt alternativ.');
+        }
+      }
+
+      /* =====================================================================
+         MODE TOGGLE, SCORING, LOCK & UI
+         ===================================================================== */
+      function updateModeToggleUI() {
+        const showToggle = state.phase === 1 || state.phase === 4;
+        if (!showToggle) {
+          modeToggleWrap.classList.add('hidden');
+          return;
+        }
+        modeToggleWrap.classList.remove('hidden');
+        const activeMode = state.phase === 1 ? state.ffGuidedMode : state.tolkaGuidedMode;
+        if (activeMode === 'step') {
+          modeStepBtn.className = 'px-2.5 py-0.5 rounded-md font-semibold bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm cursor-pointer';
+          modeDirectBtn.className = 'px-2.5 py-0.5 rounded-md font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-700 cursor-pointer';
+        } else {
+          modeStepBtn.className = 'px-2.5 py-0.5 rounded-md font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-700 cursor-pointer';
+          modeDirectBtn.className = 'px-2.5 py-0.5 rounded-md font-semibold bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm cursor-pointer';
+        }
+      }
+
+      function setLocked(val) {
+        state.locked = val;
+        if (val) {
+          localStorage.setItem(LOCK_KEY, 'true');
+          lockOverlay.classList.remove('hidden');
+          if (document.activeElement) document.activeElement.blur();
+        } else {
+          localStorage.removeItem(LOCK_KEY);
+          state.wrongStreak = 0;
+          localStorage.setItem(STREAK_KEY, '0');
+          lockOverlay.classList.add('hidden');
+        }
+      }
+
+      function checkPhaseMastery() {
+        const target = TARGET_SCORES[state.phase];
+        ensureUnlocked(state.phase);
+        if (state.scores[state.phase] >= target) {
+          if (!state.completedPhases.includes(state.phase)) {
+            state.completedPhases.push(state.phase);
+          }
+          if (state.phase < PHASE_COUNT - 1) {
+            ensureUnlocked(state.phase + 1);
+          } else {
+            state.unlockedAll = true;
+          }
+        }
+      }
+
+      function showPostAnswerButtons() {
+        const mastered = state.completedPhases.includes(state.phase) || state.scores[state.phase] >= TARGET_SCORES[state.phase];
+        const isSingleActionPhase = state.phase === 0 || state.phase === 2 || state.phase === 5;
+
+        if (mastered && state.phase < PHASE_COUNT - 1) {
+          nextPhaseInlineBtn.textContent = `Gå till ${PHASE_NAMES[state.phase + 1]} →`;
+          nextPhaseInlineBtn.classList.remove('hidden');
+          if (isSingleActionPhase) {
+            nextQuestionBtn.classList.add('hidden');
+          } else {
+            nextQuestionBtn.textContent = 'Stanna och träna?';
+            nextQuestionBtn.classList.remove('hidden');
+          }
+        } else {
+          nextPhaseInlineBtn.classList.add('hidden');
+          nextQuestionBtn.textContent = 'Nästa fråga →';
+          nextQuestionBtn.classList.remove('hidden');
+        }
+        nextQuestionWrap.classList.remove('hidden');
+      }
+
+      function applyCorrect(explanation) {
+        state.wrongStreak = 0;
+        localStorage.setItem(STREAK_KEY, '0');
+        state.scores[state.phase] += 1;
+        state.answered = true;
+        checkPhaseMastery();
+        saveProgress();
+        updateHeaderAndProgress();
+        showFeedback(true, explanation);
+        showPostAnswerButtons();
+      }
+
+      function applyWrong(retryText) {
+        state.wrongStreak += 1;
+        localStorage.setItem(STREAK_KEY, String(state.wrongStreak));
+        const isGuidedPhase = state.phase === 1 || state.phase === 4;
+        if (!isGuidedPhase) {
+          state.scores[state.phase] = Math.max(0, state.scores[state.phase] - 1);
+        }
+        saveProgress();
+        updateHeaderAndProgress();
+        showFeedback(false, retryText);
+        if (state.wrongStreak >= MAX_WRONG_STREAK) setLocked(true);
+      }
+
+      function showFeedback(isCorrect, message) {
+        feedbackBox.className = 'rounded-xl p-3.5 border text-sm sm:text-base font-medium animate-fade-slide';
+        if (isCorrect) {
+          feedbackBox.classList.add(
+            'bg-emerald-50', 'dark:bg-emerald-950/50',
+            'border-emerald-200', 'dark:border-emerald-800',
+            'text-emerald-800', 'dark:text-emerald-200'
+          );
+          feedbackBox.innerHTML = `<span class="font-bold">Rätt!</span> ${message}`;
+        } else {
+          feedbackBox.classList.add(
+            'bg-rose-50', 'dark:bg-rose-950/50',
+            'border-rose-200', 'dark:border-rose-800',
+            'text-rose-800', 'dark:text-rose-200'
+          );
+          feedbackBox.innerHTML = `<span class="font-bold">Inte riktigt.</span> ${message}`;
+        }
+      }
+
+      function updateHeaderAndProgress() {
+        phaseTabs.forEach((btn, idx) => {
+          const unlocked = isPhaseUnlocked(idx);
+          const isActive = idx === state.phase;
+          let cls = 'phase-tab px-2.5 py-1 rounded-full text-xs transition-all whitespace-nowrap ';
+          if (isActive) {
+            cls += 'bg-indigo-600 text-white font-semibold shadow-sm cursor-pointer';
+          } else if (unlocked) {
+            cls += 'text-slate-600 dark:text-slate-300 font-medium hover:bg-white/70 dark:hover:bg-slate-700/70 cursor-pointer';
+          } else {
+            cls += 'text-slate-400 dark:text-slate-600 font-medium opacity-55 cursor-not-allowed';
+          }
+          btn.className = cls;
+        });
+
+        phaseLabel.textContent = PHASE_NAMES[state.phase];
+        const score = state.scores[state.phase];
+        const target = TARGET_SCORES[state.phase];
+        scoreText.textContent = `${score} / ${target}`;
+
+        let dots = '';
+        for (let i = 0; i < Math.min(target, 12); i++) {
+          dots += `<span class="w-2 h-2 rounded-full transition-colors ${
+            i < Math.min(score, target) ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-slate-700'
+          }"></span>`;
+        }
+        progressDots.innerHTML = dots;
+        updateModeToggleUI();
+      }
+
+      function renderSummaryQuestion(q) {
+        promptContainer.innerHTML = q.prompt;
+        if (q.type === 'parsons') {
+          parsonsArea.classList.remove('hidden');
+          renderParsons(q);
+        } else if (q.type === 'multiselect') {
+          multiSelectArea.classList.remove('hidden');
+          renderMultiSelect(q);
+        } else if (q.type === 'cloze') {
+          clozeArea.classList.remove('hidden');
+          clozeSubmitBtn.disabled = false;
+          clozeSubmitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+          let html = '';
+          q.parts.forEach((part) => {
+            if (typeof part === 'string') {
+              html += part;
+            } else {
+              html += `<select class="mx-1 px-2 py-1 rounded-lg border-2 border-indigo-300 dark:border-indigo-700 bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 font-bold text-base focus:outline-none focus:border-indigo-500 cursor-pointer">
+                <option value="">…</option>
+                ${part.options.map((opt) => `<option value="${opt}">${opt}</option>`).join('')}
+              </select>`;
+            }
+          });
+          clozeSentence.innerHTML = html;
+        } else {
+          choiceArea.classList.remove('hidden');
+          if (q.choices.length === 2) {
+            choiceArea.className = 'grid grid-cols-2 gap-3';
+          } else if (q.choices.length === 3) {
+            choiceArea.className = 'grid grid-cols-3 gap-2.5';
+          } else {
+            choiceArea.className = 'flex flex-col gap-2.5';
+          }
+          choiceArea.innerHTML = '';
+          q.choices.forEach((c) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = q.choices.length === 2
+              ? 'w-full py-4 px-5 rounded-xl text-center justify-center bg-slate-50 hover:bg-indigo-50 dark:bg-slate-800 dark:hover:bg-indigo-950/60 border-2 border-slate-200 dark:border-slate-700 hover:border-indigo-400 text-slate-900 dark:text-white font-bold text-lg transition-all cursor-pointer flex items-center'
+              : q.choices.length === 3
+                ? 'w-full py-4 px-3 rounded-xl text-center justify-center bg-slate-50 hover:bg-indigo-50 dark:bg-slate-800 dark:hover:bg-indigo-950/60 border-2 border-slate-200 dark:border-slate-700 hover:border-indigo-400 text-slate-900 dark:text-white font-semibold text-sm sm:text-base transition-all cursor-pointer flex items-center'
+                : 'w-full py-3.5 px-5 rounded-xl text-left bg-slate-50 hover:bg-indigo-50 dark:bg-slate-800 dark:hover:bg-indigo-950/60 border-2 border-slate-200 dark:border-slate-700 hover:border-indigo-400 text-slate-900 dark:text-white font-semibold transition-all cursor-pointer flex items-center';
+            btn.innerHTML = c.html;
+            btn.addEventListener('click', () => handleChoiceSubmit(c, btn));
+            choiceArea.appendChild(btn);
+          });
+        }
+      }
+
+      function loadQuestion() {
+        state.answered = false;
+        state.showColHelper = false;
+        state.colState = freshColState();
+        state.itemAttempts = 0;
+        state.parsonsPicked = [];
+        state.multiPicked = [];
+        feedbackBox.classList.add('hidden');
+        nextQuestionWrap.classList.add('hidden');
+        nextPhaseInlineBtn.classList.add('hidden');
+        snabbkollArea.classList.add('hidden');
+        parsonsArea.classList.add('hidden');
+        clozeArea.classList.add('hidden');
+        choiceArea.classList.add('hidden');
+        multiSelectArea.classList.add('hidden');
+        guidedStepsMount.classList.add('hidden');
+        direktBatchMount.classList.add('hidden');
+        tolkaMount.classList.add('hidden');
+
+        const count = state.phaseCounts[state.phase];
+        state.phaseCounts[state.phase] += 1;
+
+        if (state.phase === 0) {
+          promptContainer.innerHTML = 'Fyll i luckorna för att komma vidare.';
+          snabbkollArea.classList.remove('hidden');
+          renderSnabbkoll();
+        } else if (state.phase === 1) {
+          state.currentQ = genGuidedFF(count);
+          state.guidedDirChoice = null;
+          state.guidedStep = 1;
+          state.guidedCommaShifts = 0;
+          state.guidedValues = { totalPct: '', a: '' };
+          promptContainer.innerHTML = 'Bestäm förändringsfaktorn (<em>a</em>).';
+          guidedStepsMount.classList.remove('hidden');
+          renderGuidedFF();
+        } else if (state.phase === 2) {
+          const q = genSammanfattningFF(count);
+          state.currentQ = q;
+          renderSummaryQuestion(q);
+        } else if (state.phase === 3) {
+          state.batchItems = genDirektBatch(count);
+          state.batchIndex = 0;
+          promptContainer.innerHTML = 'Bestäm förändringsfaktorn (<em>a</em>).';
+          direktBatchMount.classList.remove('hidden');
+          renderDirektBatch();
+        } else if (state.phase === 4) {
+          state.currentQ = genTolkaQuestion(count);
+          state.tolkaStep = 1;
+          state.tolkaDirChoice = null;
+          state.tolkaCommaShifts = 0;
+          state.tolkaValues = { pctVal: '', diffVal: '' };
+          tolkaMount.classList.remove('hidden');
+          renderTolkaUI(true);
+        } else if (state.phase === 5) {
+          const q = genSammanfattningTolka(count);
+          state.currentQ = q;
+          renderSummaryQuestion(q);
+        } else if (state.phase === 6) {
+          state.batchItems = genTolkaBatch(count);
+          state.batchIndex = 0;
+          state.batchTolkaDir = null;
+          state.batchTolkaVal = '';
+          promptContainer.innerHTML = 'Tolka förändringsfaktorn (<em>a</em>).';
+          direktBatchMount.classList.remove('hidden');
+          renderDirektBatch();
+        } else {
+          state.batchItems = genBlandatBatch();
+          state.batchIndex = 0;
+          state.batchTolkaDir = null;
+          state.batchTolkaVal = '';
+          promptContainer.innerHTML = 'Blandade uppgifter — lös en rad i taget.';
+          direktBatchMount.classList.remove('hidden');
+          renderDirektBatch();
+        }
+
+        updateLeftVisual();
+        ensureUnlocked(state.phase);
+        saveProgress();
+        updateHeaderAndProgress();
+      }
+
+      function goToPhase(idx) {
+        if (state.locked || !isPhaseUnlocked(idx)) return;
+        state.phase = Math.max(0, Math.min(PHASE_COUNT - 1, idx));
+        ensureUnlocked(state.phase);
+        saveProgress();
+        loadQuestion();
+      }
+
+      /* =====================================================================
+         EVENT LISTENERS
+         ===================================================================== */
+      phaseTabs.forEach((btn, idx) => btn.addEventListener('click', () => goToPhase(idx)));
+      clozeSubmitBtn.addEventListener('click', handleClozeSubmit);
+      nextQuestionBtn.addEventListener('click', () => { if (!state.locked) loadQuestion(); });
+      nextPhaseInlineBtn.addEventListener('click', () => {
+        if (!state.locked && state.phase < PHASE_COUNT - 1) goToPhase(state.phase + 1);
+      });
+
+      modeStepBtn.addEventListener('click', () => {
+        if (state.phase === 1) {
+          state.ffGuidedMode = 'step';
+          updateModeToggleUI();
+          renderGuidedFF();
+        } else if (state.phase === 4) {
+          state.tolkaGuidedMode = 'step';
+          updateModeToggleUI();
+          renderTolkaUI(true);
+        }
+      });
+      modeDirectBtn.addEventListener('click', () => {
+        if (state.phase === 1) {
+          state.ffGuidedMode = 'direct';
+          updateModeToggleUI();
+          renderGuidedFF();
+        } else if (state.phase === 4) {
+          state.tolkaGuidedMode = 'direct';
+          updateModeToggleUI();
+          renderTolkaUI(true);
+        }
+      });
+
+      rulesBtn.addEventListener('click', () => rulesPanel.classList.toggle('hidden'));
+      closeRulesBtn.addEventListener('click', () => rulesPanel.classList.add('hidden'));
+
+      if (localStorage.getItem(THEME_KEY) === 'dark') {
+        document.documentElement.classList.add('dark');
+      }
+      themeBtn.addEventListener('click', () => {
+        const isDark = document.documentElement.classList.toggle('dark');
+        localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+      });
+
+      // Silent teacher shortcuts (work even when input focused)
+      document.addEventListener('keydown', (e) => {
+        if (!e.shiftKey) return;
+        const key = e.key.toUpperCase();
+        if (key === 'U') {
+          e.preventDefault();
+          setLocked(false);
+        } else if (key === 'F') {
+          e.preventDefault();
+          if (!state.locked) loadQuestion();
+        } else if (key === 'L') {
+          e.preventDefault();
+          if (!state.locked) {
+            state.teacherUnlocked = true;
+            const next = state.phase < PHASE_COUNT - 1 ? state.phase + 1 : 0;
+            state.phase = next;
+            ensureUnlocked(next);
+            saveProgress();
+            loadQuestion();
+          }
+        }
+      });
+
+      /* =====================================================================
+         INIT
+         ===================================================================== */
+      applyUrlParams();
+      if (state.locked) lockOverlay.classList.remove('hidden');
+      loadQuestion();
+    })();
+  </script>
+</body>
+</html>
