@@ -2714,20 +2714,43 @@
         localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
       });
 
-      // Silent teacher shortcuts (work even when input focused)
-      document.addEventListener('keydown', (e) => {
+      // Silent teacher shortcuts (work even when input, select, or textarea has focus)
+      window.addEventListener('keydown', (e) => {
         if (!e.shiftKey) return;
         const key = e.key.toUpperCase();
-        if (key === 'U') {
+
+        if (key === 'R') {
+          e.preventDefault();
+          state.scores = Array(PHASE_COUNT).fill(0);
+          state.completedPhases = [];
+          state.unlockedPhases = [0];
+          state.unlockedAll = false;
+          state.teacherUnlocked = false;
+          state.phaseCounts = Array(PHASE_COUNT).fill(0);
+          state.usedFFGuidedPcts = [];
+          state.lastPct = null;
+          state.phase = 0;
+          setLocked(false); // sets locked = false, wrongStreak = 0, updates localStorage, hides overlay
+          saveProgress();
+          loadQuestion();
+        } else if (key === 'U') {
           e.preventDefault();
           setLocked(false);
         } else if (key === 'F') {
           e.preventDefault();
-          if (!state.locked) loadQuestion();
+          if (!state.locked) {
+            state.scores[state.phase] += 1;
+            checkPhaseMastery();
+            saveProgress();
+            updateHeaderAndProgress();
+            loadQuestion();
+          }
         } else if (key === 'L') {
           e.preventDefault();
           if (!state.locked) {
             state.teacherUnlocked = true;
+            state.scores[state.phase] = Math.max(state.scores[state.phase], TARGET_SCORES[state.phase]);
+            checkPhaseMastery();
             const next = state.phase < PHASE_COUNT - 1 ? state.phase + 1 : 0;
             state.phase = next;
             ensureUnlocked(next);
