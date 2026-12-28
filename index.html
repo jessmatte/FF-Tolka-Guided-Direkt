@@ -2417,6 +2417,25 @@
       }
 
       function checkPhaseMastery() {
+     const target = TARGET_SCORES[state.phase];
+     ensureUnlocked(state.phase);
+     if (state.scores[state.phase] >= target) {
+       const newlyCompleted = !state.completedPhases.includes(state.phase);
+       if (newlyCompleted) {
+         state.completedPhases.push(state.phase);
+       }
+       if (state.phase < PHASE_COUNT - 1) {
+         ensureUnlocked(state.phase + 1);
+       } else {
+         state.unlockedAll = true;
+       }
+       if (newlyCompleted && typeof ProgressTracker !== 'undefined') {
+         ProgressTracker.save(APP_ID, state.completedPhases.length, {
+           totalPhases: PHASE_COUNT
+         });
+       }
+     }
+   }
         const target = TARGET_SCORES[state.phase];
         ensureUnlocked(state.phase);
         if (state.scores[state.phase] >= target) {
